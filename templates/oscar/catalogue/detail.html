@@ -86,7 +86,6 @@
         </div>
     </details>
     {% endif %}
-    {% if user.is_authenticated and user.is_staff %}<a class="abdeen-detail-edit" href="{% url 'dashboard:catalogue-product' pk=product.id %}">{% trans 'Edit this product' %}</a>{% endif %}
 </div>
 {% endblock %}
 

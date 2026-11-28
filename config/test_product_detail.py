@@ -225,18 +225,6 @@ class ProductDetailTests(TestCase):
         self.assertEqual(response.status_code, 302)
         self.assertTrue(WishlistLine.objects.filter(product=self.product).exists())
 
-    def test_staff_edit_link_remains_staff_only(self):
-        self.client.force_login(self.user)
-        self.assertNotContains(self.detail(), 'Edit this product')
-        self.user.is_staff = True
-        self.user.save()
-        self.assertContains(self.detail(), 'Edit this product')
-        self.user.is_superuser = True
-        self.user.save()
-        self.assertContains(self.detail(), 'Edit this product')
-        self.assertEqual(self.client.get(reverse('dashboard:catalogue-product',
-                                               kwargs={'pk': self.product.pk})).status_code, 200)
-
     def test_specification_description_and_mixed_prose_are_not_duplicated(self):
         for description, prose in (
             ('', ''), ('<p>&nbsp;</p>', ''),

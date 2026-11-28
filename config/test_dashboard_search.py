@@ -1,4 +1,5 @@
 from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Permission
 from django.test import TestCase
 from django.urls import reverse
 from oscar.core.loading import get_model
@@ -19,6 +20,8 @@ class DashboardProductSearchTests(TestCase):
             StockRecord.objects.create(product=product, partner=partner, partner_sku=sku)
         StockRecord.objects.create(product=cls.watch, partner=partner, partner_sku='ABC-124')
         cls.staff = get_user_model().objects.create_user(username='search-admin', is_staff=True)
+        cls.staff.user_permissions.add(Permission.objects.get(content_type__app_label='catalogue',
+                                                              codename='view_product'))
 
     def setUp(self):
         self.client.force_login(self.staff)

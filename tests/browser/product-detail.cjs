@@ -152,7 +152,7 @@ fs.mkdirSync(screenshots, {recursive: true});
     await context.request.get(origin + '/__detail_fixture__/?role=' + role);
     await page.goto(origin + urls.in_stock);
     await check();
-    assert.equal(await page.locator('.abdeen-detail-edit').count(), role === 'customer' ? 0 : 1);
+    assert.equal(await page.locator('a[href^="/dashboard/"]').count(), 0);
    }
    assert.deepEqual(errors, []);
    results.push({width, states: 5, specifications: true, recommendations: true, recentlyViewed: true, addToCart: true, quantity: true, gallery: true, permissions: true, overflow: false});
