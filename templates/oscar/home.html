@@ -1,5 +1,5 @@
 {% extends "oscar/layout.html" %}
-{% load static %}
+{% load static category_tags %}
 
 {% block title %}{{ shop_name }}{% endblock %}
 {% block description %}Explore watches, brands and styles at Abdeen Watches.{% endblock %}
@@ -12,7 +12,8 @@
         {% include "oscar/partials/alert_messages.html" %}
         {% block content %}
             {% include "oscar/partials/home/hero.html" %}
-            {% include "oscar/partials/home/categories.html" %}
+            {% category_tree depth=1 as collection_categories %}
+            {% include "oscar/partials/home/categories.html" with homepage_categories=collection_categories %}
             {% include "oscar/partials/home/brands.html" %}
             {% include "oscar/partials/home/best_sellers.html" %}
             {% include "oscar/partials/home/new_arrivals.html" %}

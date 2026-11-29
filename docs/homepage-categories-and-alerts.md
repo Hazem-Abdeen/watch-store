@@ -1,35 +1,34 @@
 # Editorial categories and premium storefront alerts
 
-## Presentation changes
+## Shop by Gender
 
-The homepage Men and Women showcase uses borderless 4:3 photographs with
-HTML copy overlaid on the left side: a small collection label, serif title,
-subtitle, and an understated Explore Collection link. A light warm gradient
-behind the copy preserves contrast without darkening the subjects. Each entire composition is one
-accessible link. Desktop/tablet use two columns; screens below 640px stack them.
-Hover gently enlarges the image and moves the arrow; reduced motion disables
-both effects. Focus remains visible for keyboard navigation.
+`templates/oscar/home.html` includes `oscar/partials/home/categories.html`
+immediately after the hero. The partial takes the public root categories from
+Oscar's menu and links each card to its collection using `category.get_absolute_url`.
+If neither collection is available, it offers a link to browse all watches.
 
-The partial still uses `homepage_categories` and `category.get_absolute_url`.
-Only the existing `men` and `women` categories are shown in this showcase.
-The homepage view, category query, navigation, product filters, and other
-homepage sections are unchanged. If neither category is supplied, the existing
-browse-all fallback appears; no category or URL is manufactured.
+Each card places one catalogue photograph on a charcoal or champagne display
+surface. The collection name and “Explore Collection” sit at the lower left.
+The cards stack below 640px. Keyboard focus outlines the entire link. Hover
+magnifies the watch slightly and moves the arrow when motion is enabled.
 
-## Images
+## Featured watches
 
-Place or replace these files (they already exist locally):
+| Card | Catalogue model | UPC | Optional template context |
+| --- | --- | --- | --- |
+| Men | Santa Barbara Polo SB.8.10011-5 | 8682308372748 | `men_watch_photo_url` |
+| Women | Daniel Klein DK.1.14104-3 | 8682308357707 | `women_watch_photo_url` |
 
-- `static/abdeen/images/home/categories/men.jpg`
-- `static/abdeen/images/home/categories/women.jpg`
+Both defaults use the original catalogue WebP under Django's `MEDIA_URL`.
+These hand-picked portrait photos have transparent backgrounds and show the
+whole watch. The current selections require no dashboard setup.
 
-The current JPEGs were converted from the provided PNGs at their original
-1448 × 1086 dimensions, with no crop or baked-in copy. Use artwork without embedded text, preferably 4:3 landscape images at least
-1200px wide. Other ratios are proportionally cropped with `object-fit: cover`,
-never stretched. All titles, subtitles, and CTAs are HTML. These campaign files
-are deliberately used instead of the catalogue category's media image.
-Missing/failed image requests hide the broken image and expose a warm neutral
-gradient; captions, dimensions, and the catalogue link remain intact.
+To change a pick, open a watch in the corresponding collection and use
+**View full size** to get its original photo URL. Pass that URL in the
+template context named above, or update the media-relative path beside the
+model name in `categories.html`. Update the selection if a replacement
+catalogue photo has a new filename. The collection URL comes from Oscar
+independently of the photo.
 
 ## Messages
 
@@ -71,12 +70,8 @@ deploying changes to an environment that uses collected static files.
 .venv/bin/python manage.py test --noinput
 ```
 
-The original refinement passed all **190 tests**. After the overlay update,
-Django checks and all **14 homepage/category tests** pass. Coverage verifies real
-category links, absent categories, static campaign paths, preserved homepage
-context, and actual singular/plural add-to-basket messages with persisted
-quantities. Existing tests still cover checkout, basket, catalogue, and account
-behavior.
+`config.test_homepage_categories` covers the collection links, empty state,
+catalogue media URLs, and individual photo overrides.
 
 Browser checks use a temporary copy of the local SQLite DB. Start the existing
 test fixture server, then run both scripts with Playwright available:
@@ -86,25 +81,16 @@ test fixture server, then run both scripts with Playwright available:
 # Separate terminal:
 node tests/browser/messages.cjs
 node tests/browser/categories-and-basket.cjs
+node tests/browser/categories-and-basket.cjs --categories-only
 ```
 
 For a temporary Playwright installation, set `PLAYWRIGHT_MODULE` to its module
 directory. Both scripts use `/usr/bin/google-chrome` by default; `CHROME_PATH`
-can override it. The category/basket script expects the real local homepage to
-contain Men/Women and at least one purchasable featured watch.
-
-Both scripts pass at **1440, 768, 390, and 320px**, with no horizontal overflow
-or browser JavaScript errors. Verified all four alert states, keyboard
-dismissal/focus, AJAX messages, reduced motion, inline validation, both real
-category routes, and successful real product-form submission followed by a
-persisted basket line. Missing-image requests were deliberately blocked to
-confirm no change in image-area height or card links.
-
-The category/basket script was rerun after the overlay change at all four
-widths. It also checks that every copy block stays inside its visual, that
-the visual remains 4:3, and that no caption adds height beneath the image.
-Current desktop/mobile captures are `docs/screenshots/category-overlay-desktop.png`
-and `docs/screenshots/category-overlay-mobile.png`.
+can override it. The combined script expects at least one purchasable watch
+in the homepage product carousels. Use `--categories-only` to check the
+collection cards on a sold-out catalogue. It checks the real collection
+routes, keyboard and pointer interactions, image loading and failure, reduced
+motion, and the layout at widths from 320px to 1440px.
 
 Screenshots are written to `/tmp/abdeen-editorial-screenshots/` (categories,
 actual add-to-basket confirmations, and fallback) and
@@ -117,7 +103,7 @@ submit an invalid voucher or login to inspect the error styling. Production
 pages display only genuine Django/Oscar messages; sample messages exist solely
 in the test fixture.
 
-## Files changed in this refinement
+## Files from the earlier storefront alert and category overlay work
 
 - `templates/oscar/partials/home/categories.html`
 - `templates/oscar/basket/messages/addition.html`
@@ -131,8 +117,3 @@ in the test fixture.
 - `tests/browser/categories-and-basket.cjs`
 - `docs/homepage-categories-and-alerts.md`
 - `docs/storefront-messages.md`
-
-No backend, settings, model, dashboard, or Oscar package files were changed.
-The artwork is unchanged; the overlay update adds JPEG copies at the requested
-paths. All copy and gradients remain in HTML/CSS. Message styles and behavior
-were not changed by the overlay update.

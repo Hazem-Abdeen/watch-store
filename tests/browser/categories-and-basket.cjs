@@ -4,12 +4,13 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const origin = 'http://127.0.0.1:8020';
 const screenshots = process.env.SCREENSHOT_DIR || '/tmp/abdeen-editorial-screenshots';
+const categoriesOnly = process.argv.includes('--categories-only');
 fs.mkdirSync(screenshots, {recursive:true});
 (async () => {
  const browser = await chromium.launch({executablePath:process.env.CHROME_PATH || '/usr/bin/google-chrome',headless:true});
  try {
   const results = [];
-  for (const width of [1440,768,390,320]) {
+  for (const width of [1440,768,640,390,320]) {
    const context = await browser.newContext({viewport:{width,height:1000}});
    const page = await context.newPage();
    const errors = [];
@@ -19,10 +20,14 @@ fs.mkdirSync(screenshots, {recursive:true});
    assert.equal(await cards.count(),2);
    await page.locator('#categories').scrollIntoViewIfNeeded();
    await page.waitForFunction(()=>[...document.querySelectorAll('[data-category-image]')].every(img=>img.complete && img.naturalWidth>0));
+   const photos = await cards.locator('[data-category-image]').evaluateAll(images=>images.map(image=>image.currentSrc));
+   assert.equal(new Set(photos).size,2);
    const links = await cards.evaluateAll(els=>els.map(el=>el.getAttribute('href')));
    const products = await page.locator('.abdeen-product-link').evaluateAll(els=>els.map(el=>el.getAttribute('href')));
    assert.deepEqual(await cards.locator('h3').allTextContents(),['Men','Women']);
    assert.equal(await page.locator('.abdeen-category-empty').isVisible(),false);
+   const columns = await page.locator('.abdeen-category-grid').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length);
+   assert.equal(columns,width >= 640 ? 2 : 1);
    const heights = await page.locator('.abdeen-category-visual').evaluateAll(els=>els.map(el=>el.getBoundingClientRect().height));
    // Copy must remain inside the visual, including at the narrowest viewport.
    const compositions = await cards.evaluateAll(els=>els.map(el=>{
@@ -38,32 +43,46 @@ fs.mkdirSync(screenshots, {recursive:true});
    assert.notEqual(await cards.first().evaluate(el=>getComputedStyle(el).outlineStyle),'none');
    await cards.first().blur();
    await page.locator('#categories').screenshot({path:`${screenshots}/categories-${width}.png`});
+   const rest = await cards.first().locator('img').evaluate(el=>getComputedStyle(el).transform);
+   await cards.first().hover();
+   await page.waitForFunction(rest=>{
+    const card = document.querySelector('.abdeen-category-card');
+    return getComputedStyle(card.querySelector('img')).transform !== rest &&
+     getComputedStyle(card.querySelector('.abdeen-category-cta svg')).transform !== 'none';
+   },rest);
+   await page.emulateMedia({reducedMotion:'reduce'});
+   assert.equal(await cards.first().locator('img').evaluate(el=>getComputedStyle(el).transform),rest);
+   assert.equal(await cards.first().locator('.abdeen-category-cta svg').evaluate(el=>getComputedStyle(el).transform),'none');
    await cards.first().focus();
    await page.keyboard.press('Enter');
    await page.waitForURL(origin+links[0]);
-   assert.equal((await page.goto(origin+links[1])).status(),200);
-   // Actual product form, CSRF, redirect, Django message and persisted basket line.
-   let availableProduct = false;
-   for (const product of products) {
-    await page.goto(origin+product);
-    if (await page.locator('#add_to_basket_form').count()) {availableProduct=true;break;}
+   await page.goBack();
+   await cards.last().locator('img').click();
+   await page.waitForURL(origin+links[1]);
+   if (!categoriesOnly) {
+    // Actual product form, CSRF, redirect, Django message and persisted basket line.
+    let availableProduct = false;
+    for (const product of products) {
+     await page.goto(origin+product);
+     if (await page.locator('#add_to_basket_form').count()) {availableProduct=true;break;}
+    }
+    assert.ok(availableProduct,'At least one homepage product must be available for the live browser flow.');
+    assert.equal(await page.locator('#add_to_basket_form [name="quantity"]').inputValue(),'1');
+    await page.locator('#add_to_basket_form button[type="submit"]').click();
+    await page.locator('.abdeen-basket-confirmation').waitFor();
+    const success = page.locator('#messages .alert-success').filter({has:page.locator('.abdeen-basket-confirmation')});
+    assert.match(await success.innerText(),/has been added to your (cart|basket)/);
+    assert.equal(await success.getAttribute('role'),'status');
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
+    await success.screenshot({path:`${screenshots}/added-to-basket-${width}.png`});
+    await success.locator('button[data-dismiss="alert"]').focus();
+    await page.keyboard.press('Enter');
+    await success.waitFor({state:'detached'});
+    await page.goto(origin+'/basket/');
+    assert.equal(await page.locator('[name="form-0-quantity"]').inputValue(),'1');
    }
-   assert.ok(availableProduct,'At least one homepage product must be available for the live browser flow.');
-   assert.equal(await page.locator('#add_to_basket_form [name="quantity"]').inputValue(),'1');
-   await page.locator('#add_to_basket_form button[type="submit"]').click();
-   await page.locator('.abdeen-basket-confirmation').waitFor();
-   const success = page.locator('#messages .alert-success').filter({has:page.locator('.abdeen-basket-confirmation')});
-   assert.match(await success.innerText(),/has been added to your (cart|basket)/);
-   assert.equal(await success.getAttribute('role'),'status');
-   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
-   await success.screenshot({path:`${screenshots}/added-to-basket-${width}.png`});
-   await success.locator('button[data-dismiss="alert"]').focus();
-   await page.keyboard.press('Enter');
-   await success.waitFor({state:'detached'});
-   await page.goto(origin+'/basket/');
-   assert.equal(await page.locator('[name="form-0-quantity"]').inputValue(),'1');
    // Broken images retain exactly the same visual area and real link.
-   await page.route('**/abdeen/images/home/categories/{men,women}.jpg',route=>route.abort());
+   for (const photo of photos) await page.route(photo,route=>route.abort());
    await page.goto(origin);
    await page.locator('#categories').scrollIntoViewIfNeeded();
    await page.waitForFunction(()=>[...document.querySelectorAll('[data-category-image]')].every(img=>img.hidden));
@@ -71,10 +90,8 @@ fs.mkdirSync(screenshots, {recursive:true});
    assert.deepEqual(await cards.evaluateAll(els=>els.map(el=>el.getAttribute('href'))),links);
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
    if(width===390) await page.locator('#categories').screenshot({path:`${screenshots}/categories-fallback-390.png`});
-   await page.emulateMedia({reducedMotion:'reduce'});
-   assert.equal(await cards.first().locator('img').evaluate(el=>getComputedStyle(el).transitionDuration),'0s');
    assert.deepEqual(errors,[]);
-   results.push({width,categories:2,links,addToBasket:true,missingImages:true,overflow:false,errors});
+   results.push({width,categories:2,links,addToBasket:!categoriesOnly,missingImages:true,overflow:false,errors});
    await context.close();
   }
   console.log(JSON.stringify({status:'PASS',results},null,2));

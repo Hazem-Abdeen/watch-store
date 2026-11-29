@@ -1,25 +1,16 @@
 {% load static %}
+{% get_media_prefix as media_url %}
 <section id="categories" class="abdeen-section" aria-labelledby="categories-heading">
     <div class="abdeen-shell">
         {% include "oscar/partials/home/section_heading.html" with heading_id="categories-heading" title="Shop by Gender" only %}
         <div class="abdeen-category-grid">
-            {% for category in homepage_categories %}
-                {% if category.slug == 'men' or category.slug == 'women' %}
-                    <a class="abdeen-category-card" href="{{ category.get_absolute_url }}" aria-labelledby="category-title-{{ category.pk }}" aria-describedby="category-description-{{ category.pk }}">
-                        <div class="abdeen-category-visual abdeen-category-visual-{{ category.slug }}">
-                            {% if category.slug == 'men' %}
-                                <img src="{% static 'abdeen/images/home/categories/men.jpg' %}" alt="" width="1448" height="1086" loading="lazy" decoding="async" data-category-image>
-                            {% else %}
-                                <img src="{% static 'abdeen/images/home/categories/women.jpg' %}" alt="" width="1448" height="1086" loading="lazy" decoding="async" data-category-image>
-                            {% endif %}
-                        </div>
-                        <div class="abdeen-category-copy">
-                            <span class="abdeen-category-eyebrow">The collection</span>
-                            <h3 id="category-title-{{ category.pk }}">{% if category.slug == 'men' %}Men{% else %}Women{% endif %}</h3>
-                            <p id="category-description-{{ category.pk }}">{% if category.slug == 'men' %}Distinctive details. Everyday presence.{% else %}A little elegance, every day.{% endif %}</p>
-                            <span class="abdeen-category-cta"><span>Explore Collection</span> {% include "oscar/partials/home/icon.html" with name="arrow" %}</span>
-                        </div>
-                    </a>
+            {% for category in homepage_categories|dictsort:"slug" %}
+                {% if category.slug == 'men' %}
+                    {# Santa Barbara Polo SB.8.10011-5 #}
+                    {% include "oscar/partials/home/collection_card.html" with category=category photo_url=men_watch_photo_url default_photo=media_url|add:"images/catalogue-excel/b37138c89ca14cfca8635a726007af3742908aa96a570173191b6213a75bdfd6.webp" only %}
+                {% elif category.slug == 'women' %}
+                    {# Daniel Klein DK.1.14104-3 #}
+                    {% include "oscar/partials/home/collection_card.html" with category=category photo_url=women_watch_photo_url default_photo=media_url|add:"images/catalogue-excel/5710917e6dbfd20654a07bcdbfe01aed5718f8f53e6d3aa958e8698313e546b1.webp" only %}
                 {% endif %}
             {% endfor %}
             <p class="abdeen-preview-note abdeen-category-empty">Our categories are being prepared. <a href="{% url 'catalogue:index' %}">Browse all watches</a>.</p>
