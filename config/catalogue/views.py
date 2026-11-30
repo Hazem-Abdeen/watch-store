@@ -8,6 +8,7 @@ from oscar.apps.search.views.base import BaseSearchView
 from catalogue_import.visibility import with_storefront_image
 from catalogue_import.templatetags.storefront_tags import product_details
 from config.catalogue.gender import GENDER_CHOICES
+from homepage.brands import BRANDS_ROOT_SLUG
 
 
 class StrictListingPagination(BaseSearchView):
@@ -35,6 +36,13 @@ class CatalogueView(StrictListingPagination, OscarCatalogueView):
 
 
 class ProductCategoryView(StrictListingPagination, OscarProductCategoryView):
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        kwargs['watch_first'] = (
+            self.category.depth == 2 and self.category.get_parent().slug == BRANDS_ROOT_SLUG
+        )
+        return kwargs
+
     def is_viewable(self, category, request):
         return request.user.is_staff or (category.is_public and category.ancestors_are_public)
 

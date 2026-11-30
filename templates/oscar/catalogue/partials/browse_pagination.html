@@ -1,12 +1,29 @@
-{% load seo_tags i18n %}
+{% load seo_tags storefront_tags i18n %}
 {% if paginator.num_pages > 1 %}
 <nav class="abdeen-pagination" aria-label="{% trans 'Catalogue pagination' %}">
     {% if page_obj.has_previous %}
-        <a rel="prev" href="{% listing_page_url request page_obj.previous_page_number %}"><span aria-hidden="true">←</span> {% trans 'Previous' %}</a>
-    {% else %}<span class="abdeen-pagination-disabled" aria-disabled="true"><span aria-hidden="true">←</span> {% trans 'Previous' %}</span>{% endif %}
-    <span aria-current="page">{% blocktrans with page=page_obj.number total=paginator.num_pages %}Page {{ page }} of {{ total }}{% endblocktrans %}</span>
+        <a class="abdeen-page-step abdeen-page-prev" rel="prev" href="{% listing_page_url request page_obj.previous_page_number %}">{% trans 'Previous' %}</a>
+    {% else %}
+        <span class="abdeen-page-step abdeen-page-prev" aria-disabled="true">{% trans 'Previous' %}</span>
+    {% endif %}
+    {% catalogue_page_numbers page_obj as numbers %}
+    <ul class="abdeen-page-numbers tw:tabular-nums">
+        {% for number in numbers %}
+        <li>
+            {% if number == paginator.ELLIPSIS %}
+                <span class="abdeen-page-gap" aria-hidden="true">{{ number }}</span>
+            {% elif number == page_obj.number %}
+                <span class="abdeen-page-number" aria-current="page" aria-label="{% blocktrans with total=paginator.num_pages %}Page {{ number }} of {{ total }}{% endblocktrans %}">{{ number }}</span>
+            {% else %}
+                <a class="abdeen-page-number" href="{% listing_page_url request number %}" aria-label="{% blocktrans %}Page {{ number }}{% endblocktrans %}">{{ number }}</a>
+            {% endif %}
+        </li>
+        {% endfor %}
+    </ul>
     {% if page_obj.has_next %}
-        <a rel="next" href="{% listing_page_url request page_obj.next_page_number %}">{% trans 'Next' %} <span aria-hidden="true">→</span></a>
-    {% else %}<span class="abdeen-pagination-disabled" aria-disabled="true">{% trans 'Next' %} <span aria-hidden="true">→</span></span>{% endif %}
+        <a class="abdeen-page-step abdeen-page-next" rel="next" href="{% listing_page_url request page_obj.next_page_number %}">{% trans 'Next' %}</a>
+    {% else %}
+        <span class="abdeen-page-step abdeen-page-next" aria-disabled="true">{% trans 'Next' %}</span>
+    {% endif %}
 </nav>
 {% endif %}

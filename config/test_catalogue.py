@@ -1,11 +1,15 @@
 """Browse-template integration, independent of the development search backend."""
 from decimal import Decimal
+from hashlib import sha256
+from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock
 
 from django.contrib.auth.models import AnonymousUser
+from django.contrib.staticfiles import finders
 from django.core.paginator import Paginator
 from django.template.loader import render_to_string
+from django.templatetags.static import static
 from django.test import RequestFactory, TestCase
 from django.urls import resolve, reverse
 from haystack.backends.simple_backend import SimpleSearchBackend
@@ -53,13 +57,23 @@ class CataloguePresentationTests(TestCase):
     def render(self, context, template='oscar/catalogue/browse.html'):
         return render_to_string(template, context, request=context['request'])
 
+    def test_listing_assets_use_content_versions(self):
+        html = self.render(self.context())
+        for attribute, asset in [('href', 'abdeen/css/catalogue.css'), ('src', 'abdeen/js/catalogue.js')]:
+            with self.subTest(asset=asset):
+                path = finders.find(asset)
+                assert path is not None, f'Django could not find {asset}'
+                version = sha256(Path(path).read_bytes()).hexdigest()[:12]
+                self.assertIn(f'{attribute}="{static(asset)}?v={version}"', html)
+
     def test_real_card_links_to_product_with_compact_details(self):
         html = self.render(self.context())
+        self.assertInHTML('<p class="abdeen-result-count tw:tabular-nums"><strong>1</strong> product</p>', html)
         self.assertIn(self.product.get_title(), html)
         self.assertIn(self.product.get_absolute_url(), html)
         self.assertIn('/media/products/real-watch.jpg', html)
         self.assertIn(str(currency(Decimal('125.50'), 'JOD')), html)
-        self.assertIn('In stock', html)
+        self.assertNotIn('>Sold out<', html)
         self.assertNotIn(reverse('basket:add', kwargs={'pk': self.product.pk}), html)
         self.assertIn('class="abdeen-product-link"', html)
         self.assertIn('class="abdeen-product-brand">Real brand', html)
@@ -75,7 +89,6 @@ class CataloguePresentationTests(TestCase):
         html = self.render(self.context())
         self.assertIn('/static/abdeen/images/watch-placeholder.svg', html)
         self.assertNotIn('src=""', html)
-        self.assertIn('Out of stock', html)
         self.assertIn('Sold out', html)
         self.assertNotIn(reverse('basket:add', kwargs={'pk': self.product.pk}), html)
 
@@ -101,11 +114,33 @@ class CataloguePresentationTests(TestCase):
         context = self.context('?q=watch&sort_by=price-asc&selected_facets=brand:one&selected_facets=brand:two', products=[self.product] * 3, page=2)
         html = self.render(context)
         self.assertIn('name="q" value="watch"', html)
+        self.assertInHTML('<p class="abdeen-result-count tw:tabular-nums"><strong>3</strong> products</p>', html)
         self.assertIn('Page 2 of 3', html)
         query = '?q=watch&amp;sort_by=price-asc&amp;selected_facets=brand%3Aone&amp;selected_facets=brand%3Atwo'
         self.assertIn(f'rel="prev" href="{query}"', html)
         self.assertIn(f'rel="next" href="{query}&amp;page=3"', html)
         self.assertNotIn('tabindex="-1">Previous', html)
+
+    def test_numbered_pagination_elides_distant_pages_and_preserves_full_query(self):
+        query = '?gender=women&q=two+words&sort_by=title-desc&tag=A%26B&tag=C&page=7&utm_source=shop'
+        params = '?gender=women&amp;q=two+words&amp;sort_by=title-desc&amp;tag=A%26B&amp;tag=C&amp;utm_source=shop'
+        products = [self.product] * 13
+        html = self.render(self.context(query, products=products, page=7))
+        nav = html.split('aria-label="Catalogue pagination">', 1)[1].split('</nav>', 1)[0]
+        for page in (1, 6, 8, 13):
+            href = params if page == 1 else f'{params}&amp;page={page}'
+            self.assertIn(f'href="{href}" aria-label="Page {page}"', nav)
+        self.assertIn('aria-current="page" aria-label="Page 7 of 13">7</span>', nav)
+        self.assertEqual(nav.count('…'), 2)
+        self.assertNotIn('aria-label="Page 3"', nav)
+        toolbar = html.split('class="abdeen-catalogue-toolbar">', 1)[1].split('</form>', 1)[0]
+        self.assertNotIn('name="page"', toolbar)
+        for value in ('A&amp;B', 'C'):
+            self.assertIn(f'name="tag" value="{value}"', toolbar)
+        for page, direction in ((1, 'prev'), (13, 'next')):
+            html = self.render(self.context(products=products, page=page))
+            self.assertIn(f'abdeen-page-{direction}" aria-disabled="true"', html)
+            self.assertNotIn(f'rel="{direction}"', html)
 
     def test_category_breadcrumbs_descriptions_and_real_navigation(self):
         self.category.description = '<p>Actual category description</p>'
@@ -130,6 +165,8 @@ class CataloguePresentationTests(TestCase):
 
     def test_sidebar_uses_real_gender_brand_and_descendant_links(self):
         men = Category.add_root(name='Men', slug='men')
+        sport = men.add_child(name='Sport')
+        straps = Category.add_root(name='Straps', slug='straps')
         women = Category.add_root(name='Women', slug='women')
         casio = self.root.add_child(name='Casio', slug='casio')
         gshock = casio.add_child(name='G-SHOCK', slug='g-shock')
@@ -137,14 +174,23 @@ class CataloguePresentationTests(TestCase):
         context['category'] = gshock
         html = self.render(context, template='oscar/catalogue/category.html')
         navigation = html.split('<nav class="abdeen-category-navigation"', 1)[1].split('</nav>', 1)[0]
-        for category in (men, women, self.root, casio, gshock):
+        gender = navigation.split('<details class="abdeen-gender-filter">', 1)[1].split('</details>', 1)[0]
+        self.assertInHTML('<summary>Gender</summary>', gender, count=1)
+        for category in (men, sport, women):
+            self.assertIn(f'href="{category.get_absolute_url()}"', gender)
+            self.assertEqual(navigation.count(f'href="{category.get_absolute_url()}"'), 1)
+        for category in (self.root, casio, gshock, straps):
             self.assertIn(f'href="{category.get_absolute_url()}"', navigation)
-        self.assertEqual(navigation.count('<h3>Gender</h3>'), 1)
+            self.assertNotIn(f'href="{category.get_absolute_url()}"', gender)
         self.assertIn(f'href="{gshock.get_absolute_url()}" aria-current="page"', navigation)
         self.assertIn(f'aria-controls="shop-category-{casio.pk}"', navigation)
         self.assertIn(f'<ul id="shop-category-{casio.pk}">', navigation)
         self.assertNotIn('Show results for', html)
         self.assertIn('id="shop-by-heading">Shop by</h2>', html)
+        context['category'] = sport
+        html = self.render(context, template='oscar/catalogue/category.html')
+        active_gender = html.split('<details class="abdeen-gender-filter" open>', 1)[1].split('</details>', 1)[0]
+        self.assertIn(f'href="{sport.get_absolute_url()}" aria-current="page"', active_gender)
 
     def test_sidebar_keeps_other_real_roots_and_hides_non_menu_categories(self):
         other = Category.add_root(name='Accessories', slug='accessories')
@@ -153,7 +199,7 @@ class CataloguePresentationTests(TestCase):
         navigation = html.split('<nav class="abdeen-category-navigation"', 1)[1].split('</nav>', 1)[0]
         self.assertIn(f'href="{other.get_absolute_url()}"', navigation)
         self.assertNotIn(hidden.get_absolute_url(), navigation)
-        self.assertNotIn('<h3>Gender</h3>', navigation)
+        self.assertNotIn('class="abdeen-gender-filter"', navigation)
 
     def test_mobile_navigation_has_one_shared_tree_and_real_sort_form(self):
         html = self.render(self.context('?q=watch&sort_by=price-asc'))
@@ -187,7 +233,12 @@ class CataloguePresentationTests(TestCase):
         self.assertTrue(catalogue_sorting_available(context['form']))
         html = self.render(context)
         self.assertIn('id="id_sort_by"', html)
-        self.assertIn('value="price-asc"', html)
+        self.assertEqual(list(context['form'].fields['sort_by'].choices), [
+            ('featured', 'Featured'), ('newest', 'Newest arrivals'),
+            ('price-asc', 'Price: Low to High'), ('price-desc', 'Price: High to Low'),
+            ('title-asc', 'Name: A–Z'), ('title-desc', 'Name: Z–A'),
+        ])
+        self.assertIn('value="featured" selected', html)
         self.assertIn('oscar.search.init()', html)
         context['form'].searchqueryset = Mock()
         context['form'].searchqueryset.query.backend = Mock(spec=SimpleSearchBackend)

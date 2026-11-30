@@ -19,12 +19,42 @@ fs.mkdirSync(screenshots, {recursive: true});
             assert.equal((await page.goto(origin + '/catalogue/')).status(), 200);
             await page.evaluate(() => document.fonts.ready);
             const tree = page.locator('.abdeen-category-navigation');
+            const gender = tree.locator('.abdeen-gender-filter');
+            const genderToggle = gender.locator('summary');
             const dialog = page.locator('[data-filter-dialog]');
             const trigger = page.locator('[data-filter-open]');
             const close = page.locator('[data-filter-close]');
             const overflow = async () => {
                 assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.body.scrollWidth <= innerWidth));
             };
+            async function captureListing(name) {
+                const grid = page.locator('.abdeen-catalogue-grid');
+                await grid.locator('img').evaluateAll(images => Promise.all(
+                    images.filter(image => image.getBoundingClientRect().top < innerHeight)
+                        .map(image => image.decode())
+                ));
+                const cards = await grid.locator('li').evaluateAll(nodes => nodes.map(node => {
+                    const panel = node.querySelector('.abdeen-product-image');
+                    const image = panel.getBoundingClientRect();
+                    const style = getComputedStyle(panel);
+                    return {
+                        row: image.top, square: Math.abs(image.width - image.height) < 1,
+                        background: style.backgroundColor, border: style.borderTopWidth,
+                        title: node.querySelector('.abdeen-product-title').getBoundingClientRect().top,
+                        price: node.querySelector('.abdeen-product-price').getBoundingClientRect().top,
+                    };
+                }));
+                assert.ok(cards.length > 0);
+                const rows = new Map();
+                for (const {row, square, background, border, title, price} of cards) {
+                    assert.ok(square);
+                    assert.ok(['rgba(0, 0, 0, 0)', 'rgb(255, 255, 255)'].includes(background));
+                    assert.equal(border, '0px');
+                    if (rows.has(row)) assert.deepEqual([title, price], rows.get(row));
+                    rows.set(row, [title, price]);
+                }
+                await page.screenshot({path: `${screenshots}/${name}-${width}.png`});
+            }
             const open = async () => {
                 if (width < 1024) {
                     await trigger.click();
@@ -40,25 +70,33 @@ fs.mkdirSync(screenshots, {recursive: true});
             if (baseline) {
                 assert.equal(await page.evaluate(oldHTML => {
                     const before = new DOMParser().parseFromString(oldHTML, 'text/html');
-                    const now = document.querySelector('.abdeen-catalogue-grid');
-                    return before.querySelector('.abdeen-catalogue-grid').innerHTML === now.innerHTML;
-                }, baseline), true, 'Product grid markup must remain unchanged');
-                assert.equal(await page.evaluate(oldHTML => {
-                    const before = new DOMParser().parseFromString(oldHTML, 'text/html');
                     const oldLinks = [...before.querySelectorAll('.side_categories a')].map(a => a.getAttribute('href'));
                     const currentLinks = [...document.querySelectorAll('[data-category-navigation] a')].map(a => a.getAttribute('href'));
                     return oldLinks.every(url => currentLinks.includes(url));
                 }, baseline), true, 'Every original category URL remains available');
             }
             await overflow();
-            const total = (await page.locator('.abdeen-result-count strong').textContent()).trim();
+            const sort = page.getByLabel('Sort by', {exact: true});
+            assert.deepEqual(await sort.locator('option').allTextContents(), [
+                'Featured', 'Newest arrivals', 'Price: Low to High', 'Price: High to Low', 'Name: A–Z', 'Name: Z–A',
+            ]);
+            assert.equal(await sort.inputValue(), 'featured');
+            if (width === 1440) {
+                const paths = await tree.locator('a').evaluateAll(nodes => nodes.map(node => node.pathname));
+                for (const path of new Set(paths)) {
+                    assert.equal((await context.request.get(origin + path, {maxRedirects: 0})).status(), 200, path);
+                }
+            }
+            const countLabel = page.locator('.abdeen-result-count');
+            const total = (await countLabel.locator('strong').textContent()).trim();
+            assert.equal((await countLabel.innerText()).trim(), `${total} products`);
             if (width < 1024) {
                 const buttonRect = await trigger.boundingBox();
                 const sortRect = await page.locator('.abdeen-catalogue-sort').boundingBox();
                 assert.equal(buttonRect.y, sortRect.y);
                 assert.ok(buttonRect.x + buttonRect.width < sortRect.x);
             }
-            await page.screenshot({path: `${screenshots}/catalogue-${width}.png`});
+            await captureListing('catalogue');
             await open();
             if (width < 1024) {
                 await page.keyboard.press('Shift+Tab');
@@ -79,6 +117,15 @@ fs.mkdirSync(screenshots, {recursive: true});
                 assert.equal(await dialog.isVisible(), false);
                 await open();
             }
+            assert.equal(await genderToggle.innerText(), 'Gender');
+            assert.equal(await gender.evaluate(el => el.open), false);
+            await genderToggle.click();
+            for (const name of ['Men', 'Women']) {
+                assert.equal(await gender.getByRole('link', {name, exact: true}).isVisible(), true);
+            }
+            await genderToggle.press('Space');
+            assert.equal(await gender.evaluate(el => el.open), false);
+            assert.equal(await gender.getByRole('link', {name: 'Men', exact: true}).isVisible(), false);
             const brandsToggle = page.getByRole('button', {name: 'Toggle Brands categories', exact:true});
             await brandsToggle.click();
             assert.equal(await tree.getByRole('link', {name: 'Casio', exact:true}).isVisible(), false);
@@ -92,7 +139,6 @@ fs.mkdirSync(screenshots, {recursive: true});
             for (const name of childNames) {
                 const link = tree.getByRole('link', {name, exact:true});
                 assert.equal(await link.isVisible(), true);
-                if (width === 1440) assert.equal((await context.request.get(origin + await link.getAttribute('href'))).status(), 200);
             }
             if (width < 1024) await dialog.evaluate(el => { el.scrollTop = 0; });
             await page.screenshot({path: `${screenshots}/navigation-${width}.png`});
@@ -107,6 +153,7 @@ fs.mkdirSync(screenshots, {recursive: true});
             assert.equal(await page.getByRole('button', {name:'Toggle Casio categories', exact:true}).getAttribute('aria-expanded'), 'true');
             await overflow();
             await page.screenshot({path: `${screenshots}/active-category-${width}.png`});
+            await genderToggle.press('Enter');
             for (const name of ['Men', 'Women', 'Casio']) {
                 const link = tree.getByRole('link', {name, exact:true});
                 const url = await link.getAttribute('href');
@@ -114,7 +161,42 @@ fs.mkdirSync(screenshots, {recursive: true});
                 await page.waitForURL(origin + url);
                 await open();
                 assert.equal(await tree.locator('[aria-current="page"]').textContent(), name);
+                assert.equal(await tree.locator('[aria-current="page"]').isVisible(), true);
             }
+            const guy = tree.getByRole('link', {name: 'GUY LAROCHE', exact: true});
+            const brandPath = await guy.getAttribute('href');
+            await guy.click();
+            await page.waitForURL(origin + brandPath);
+            await overflow();
+            await captureListing('guy-laroche');
+            await open();
+            const jewellery = tree.getByRole('link', {name: 'Jewellery & Accessories', exact: true});
+            const jewelleryPath = await jewellery.getAttribute('href');
+            await jewellery.click();
+            await page.waitForURL(origin + jewelleryPath);
+            assert.equal(await page.locator('h1').innerText(), 'Jewellery & Accessories');
+            await overflow();
+            await captureListing('jewellery');
+            const cardLinks = () => page.locator('.abdeen-catalogue-grid .abdeen-product-link')
+                .evaluateAll(nodes => nodes.map(node => node.pathname));
+            async function allCardLinks() {
+                const links = await cardLinks();
+                const next = page.locator('.abdeen-pagination [rel="next"]');
+                while (await next.count()) {
+                    const url = new URL(await next.getAttribute('href'), page.url());
+                    await next.click();
+                    await page.waitForURL(url.href);
+                    links.push(...await cardLinks());
+                    await overflow();
+                }
+                assert.equal(new Set(links).size, links.length, 'Every product appears exactly once');
+                return links;
+            }
+            const accessories = await allCardLinks();
+            await page.goto(origin + brandPath);
+            const brandProducts = await allCardLinks();
+            assert.ok(accessories.length > 0 && brandProducts.length > accessories.length);
+            assert.deepEqual(new Set(brandProducts.slice(-accessories.length)), new Set(accessories));
             // Sorting and pagination remain Oscar GET requests with real result counts.
             await page.goto(origin + '/catalogue/');
             await page.locator('#id_sort_by').selectOption('price-asc');
@@ -126,10 +208,35 @@ fs.mkdirSync(screenshots, {recursive: true});
             assert.deepEqual(numericPrices, [...numericPrices].sort((a,b) => a-b));
             await page.locator('.abdeen-pagination [rel="next"]').click();
             await page.waitForURL(url => url.searchParams.get('page') === '2' && url.searchParams.get('sort_by') === 'price-asc');
-            assert.match(await page.locator('.abdeen-pagination [aria-current]').textContent(), /Page 2 of/);
+            assert.equal(await page.locator('.abdeen-pagination [aria-current]').textContent(), '2');
+            assert.equal((await countLabel.innerText()).trim(), `${total} products`);
             assert.equal(await page.locator('#id_sort_by').inputValue(), 'price-asc');
             await page.locator('.abdeen-pagination [rel="prev"]').click();
-            await page.waitForURL(url => url.searchParams.get('page') === '1' && url.searchParams.get('sort_by') === 'price-asc');
+            await page.waitForURL(url => !url.searchParams.has('page') && url.searchParams.get('sort_by') === 'price-asc');
+            const pager = page.getByRole('navigation', {name: 'Catalogue pagination'});
+            const last = Number(await pager.locator('a.abdeen-page-number').last().innerText());
+            const middle = Math.ceil(last / 2);
+            await page.goto(origin + '/catalogue/?sort_by=price-asc&page=' + middle + '&tag=one&tag=two');
+            assert.equal(await pager.locator('[aria-current]').innerText(), String(middle));
+            await pager.scrollIntoViewIfNeeded();
+            const layout = await pager.locator('.abdeen-page-numbers').evaluate(list => ({
+                rows: new Set(Array.from(list.children, item => item.getBoundingClientRect().top)).size,
+                marker: getComputedStyle(list.firstElementChild).listStyleType,
+                active: getComputedStyle(list.querySelector('[aria-current]')).backgroundColor,
+                inactive: getComputedStyle(list.querySelector('a')).backgroundColor,
+            }));
+            assert.equal(layout.rows, 1, 'Page numbers share a horizontal row');
+            assert.equal(layout.marker, 'none', 'Page numbers have no bullet markers');
+            assert.notEqual(layout.active, layout.inactive, 'The current page has a distinct fill');
+            await pager.screenshot({path: `${screenshots}/pagination-${width}.png`});
+            await overflow();
+            await pager.getByRole('link', {name: 'Page ' + last, exact: true}).click();
+            await page.waitForURL(url => url.searchParams.get('page') === String(last));
+            assert.deepEqual(new URL(page.url()).searchParams.getAll('tag'), ['one', 'two']);
+            assert.equal(await pager.locator('.abdeen-page-next').getAttribute('aria-disabled'), 'true');
+            await sort.selectOption('newest');
+            await page.waitForURL(url => url.searchParams.get('sort_by') === 'newest' && !url.searchParams.has('page'));
+            assert.deepEqual(new URL(page.url()).searchParams.getAll('tag'), ['one', 'two']);
             await overflow();
             if (width === 768) {
                 await open();
@@ -140,7 +247,8 @@ fs.mkdirSync(screenshots, {recursive: true});
                 assert.equal(await tree.count(), 1);
             }
             assert.deepEqual(errors, []);
-            results.push({width, navigation:true, drawer:width<1024, activeAncestors:true, sorting:true, pagination:true, noOverflow:true});
+            results.push({width, brandProducts: brandProducts.length, accessories: accessories.length,
+                navigation: true, drawer: width < 1024, sorting: true, pagination: true, noOverflow: true});
             await context.close();
         }
         // Native disclosure and server-side sort submission remain usable without JS.
@@ -149,6 +257,11 @@ fs.mkdirSync(screenshots, {recursive: true});
         await page.goto(origin + '/catalogue/');
         assert.equal(await page.locator('.abdeen-browse-navigation').getAttribute('open'), null);
         await page.locator('.abdeen-browse-navigation > summary').click();
+        const gender = page.locator('.abdeen-gender-filter');
+        await gender.locator('summary').press('Enter');
+        assert.equal(await gender.getByRole('link', {name:'Women',exact:true}).isVisible(), true);
+        await gender.locator('summary').click();
+        assert.equal(await gender.evaluate(el => el.open), false);
         assert.equal(await page.getByRole('link', {name:'G-SHOCK',exact:true}).isVisible(),true);
         await page.locator('#id_sort_by').selectOption('title-asc');
         await page.getByRole('button',{name:'Apply',exact:true}).click();

@@ -222,7 +222,8 @@ class SEOMigrationTests(TestCase):
             self.assertEqual(Head(page).canonicals, [PUBLIC_ORIGIN + men + '?page=2'])
             self.assertIn('Page 2', Head(page).title)
             self.assertIn('Page 2', Head(page).meta['description'])
-            self.assertContains(page, f'rel="prev" href="{men}"')
+            self.assertContains(page, 'rel="prev" href="?utm_source=test"')
+            self.assertContains(self.client.get(men + '?page=2'), f'rel="prev" href="{men}"')
             self.assertEqual(Head(self.client.get(shop + '?page=1')).canonicals, [PUBLIC_ORIGIN + shop])
             self.assertIn('noindex', Head(self.client.get(shop + '?sort_by=price-asc')).meta['robots'])
 

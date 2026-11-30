@@ -7,6 +7,7 @@ from django import template
 from django.utils.safestring import SafeData, mark_safe
 from django.utils.translation import gettext as _
 from catalogue_import.specifications import SPECIFICATIONS, plain_text, specification_code
+from config.catalogue.gender import GENDER_CHOICES
 from haystack.backends.simple_backend import SimpleSearchBackend
 from oscar.templatetags.currency_filters import currency
 
@@ -28,12 +29,7 @@ def card_currency(value, currency_code):
 
 
 @register.simple_tag(takes_context=True)
-def product_card_brand(context, product):
-    """Use the same assigned Brands categories as the homepage, without writes."""
-    if getattr(product, 'storefront_card_brand', None):
-        return product.storefront_card_brand
-    if hasattr(product, 'homepage_brand_name'):
-        return product.homepage_brand_name
+def product_card_brand_ids(context):
     cache = context.render_context.dicts[0]
     if 'product_card_brands' not in cache:
         from oscar.core.loading import get_model
@@ -45,7 +41,19 @@ def product_card_brand(context, product):
             categories.filter(path__startswith=root.path, depth=root.depth + 1)
             .values_list('pk', flat=True)
         ) if root else set()
-    brand_ids = cache['product_card_brands']
+    return cache['product_card_brands']
+
+
+@register.simple_tag(takes_context=True)
+def product_card_brand(context, product):
+    """Use the same assigned Brands categories as the homepage, without writes."""
+    if getattr(product, 'storefront_card_brand', None):
+        return product.storefront_card_brand
+    if hasattr(product, 'homepage_brand_name'):
+        return product.homepage_brand_name
+    brand_ids = context.get('catalogue_brand_ids')
+    if brand_ids is None:
+        brand_ids = product_card_brand_ids(context)
     return ', '.join(category.name for category in product.get_categories()
                      if category.pk in brand_ids)
 
@@ -172,6 +180,33 @@ def product_details(product):
         'description': '\n\n'.join(prose),
         'specifications': [(label, specs[code]) for code, label in labels.items() if specs.get(code)],
     }
+
+
+@register.simple_tag
+def catalogue_navigation_groups(categories, current_category_id):
+    """Nest Oscar's depth-ordered menu, keeping each branch with its root."""
+    gender = []
+    other = []
+    siblings_at_level = {}
+    gender_open = False
+    gender_slugs = dict(GENDER_CHOICES)
+    for node in categories:
+        level = node['level']
+        if level == 0:
+            siblings_at_level[0] = gender if node.slug in gender_slugs else other
+        children = []
+        siblings_at_level[level].append((node, children))
+        siblings_at_level[level + 1] = children
+        if node.pk == current_category_id:
+            gender_open = siblings_at_level[0] is gender
+    return {'gender': gender, 'other': other, 'gender_open': gender_open}
+
+
+@register.simple_tag
+def catalogue_page_numbers(page):
+    paginator = page.paginator
+    neighbors = 2 if page.number in (1, paginator.num_pages) else 1
+    return paginator.get_elided_page_range(page.number, on_each_side=neighbors, on_ends=1)
 
 
 @register.simple_tag

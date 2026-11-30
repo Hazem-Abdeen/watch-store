@@ -17,7 +17,7 @@ document.querySelectorAll(".abdeen-category-toggle").forEach((button) => {
 });
 
 // Move one navigation tree between the sidebar and a native modal dialog.
-// showModal provides focus containment, background inertness and Escape support.
+// The native dialog makes the background inert and handles Escape.
 const catalogue = document.querySelector(".abdeen-catalogue");
 const browseNavigation = catalogue?.querySelector(".abdeen-browse-navigation");
 const navigationContent = catalogue?.querySelector("[data-category-navigation]");
@@ -41,6 +41,22 @@ if (browseNavigation && navigationContent && filterTrigger && typeof filterDialo
         closeButton.focus();
     });
     closeButton.addEventListener("click", closeDrawer);
+    filterDialog.addEventListener("keydown", (event) => {
+        if (event.key !== "Tab") return;
+        // Keep Tab inside the drawer even when its contents fit without scrolling.
+        const controls = [...filterDialog.querySelectorAll("a[href], button:enabled, input:enabled, summary")]
+            .filter(control => control.tabIndex >= 0 && control.getClientRects().length &&
+                !control.closest("details:not([open]) > :not(summary)"));
+        const first = controls[0];
+        const last = controls[controls.length - 1];
+        if (event.shiftKey && event.target === first) {
+            event.preventDefault();
+            last.focus();
+        } else if (!event.shiftKey && event.target === last) {
+            event.preventDefault();
+            first.focus();
+        }
+    });
     filterDialog.addEventListener("close", () => {
         filterTrigger.setAttribute("aria-expanded", "false");
         document.documentElement.classList.remove("abdeen-filter-open");

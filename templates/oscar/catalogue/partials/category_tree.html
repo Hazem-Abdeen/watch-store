@@ -1,0 +1,16 @@
+{% load i18n %}
+<ul{% if parent_node %} id="shop-category-{{ parent_node.pk }}"{% else %} class="abdeen-category-tree"{% endif %}>
+    {% for node, children in nodes %}
+        <li{% if node.level == 0 and children %} class="abdeen-category-root"{% endif %}>
+            <div class="abdeen-category-row">
+                <a href="{{ node.url }}"{% if node.pk == category.pk %} aria-current="page"{% endif %}>{{ node.name }}</a>
+                {% if children %}
+                    <button type="button" class="abdeen-category-toggle" aria-expanded="true" aria-controls="shop-category-{{ node.pk }}" aria-label="{% blocktrans with name=node.name %}Toggle {{ name }} categories{% endblocktrans %}" hidden><span aria-hidden="true"></span></button>
+                {% endif %}
+            </div>
+            {% if children %}
+                {% include "oscar/catalogue/partials/category_tree.html" with nodes=children parent_node=node %}
+            {% endif %}
+        </li>
+    {% endfor %}
+</ul>

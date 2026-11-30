@@ -90,9 +90,7 @@ def storefront_seo(context):
 @register.simple_tag
 def listing_page_url(request, page):
     query = request.GET.copy()
-    for key in list(query):
-        if key == 'page' or tracking_parameter(key):
-            del query[key]
+    query.pop('page', None)
     if page != 1:
         query['page'] = page
     return '?' + query.urlencode() if query else request.path
