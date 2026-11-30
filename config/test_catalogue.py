@@ -102,9 +102,9 @@ class CataloguePresentationTests(TestCase):
         html = self.render(context)
         self.assertIn('name="q" value="watch"', html)
         self.assertIn('Page 2 of 3', html)
-        for number in (1, 3):
-            self.assertIn(f'q=watch&amp;sort_by=price-asc&amp;selected_facets=brand%3Aone&amp;selected_facets=brand%3Atwo&amp;page={number}', html)
-        self.assertIn('rel="prev"', html)
+        query = '?q=watch&amp;sort_by=price-asc&amp;selected_facets=brand%3Aone&amp;selected_facets=brand%3Atwo'
+        self.assertIn(f'rel="prev" href="{query}"', html)
+        self.assertIn(f'rel="next" href="{query}&amp;page=3"', html)
         self.assertNotIn('tabindex="-1">Previous', html)
 
     def test_category_breadcrumbs_descriptions_and_real_navigation(self):

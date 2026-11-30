@@ -1,4 +1,7 @@
 {% extends "flatpages/default.html" %}
+{% load seo_tags %}
+
+{% block description %}{{ flatpage.title }} | {{ flatpage.content|plain_meta|truncatewords:30 }}{% endblock %}
 
 {% block header %}
     <div class="page-header">

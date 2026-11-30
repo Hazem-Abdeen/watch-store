@@ -42,6 +42,7 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     'django.contrib.sites',
+    'django.contrib.sitemaps',
     'django.contrib.flatpages',
 
     'oscar.config.Shop',
@@ -117,6 +118,7 @@ OSCAR_CURRENCY_FORMAT = {
 }
 
 MIDDLEWARE = [
+    'config.legacy_urls.LegacyHTTPSRedirectMiddleware',
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',

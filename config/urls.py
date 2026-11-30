@@ -18,15 +18,21 @@ from django.apps import apps
 from django.conf import settings
 from django.conf.urls.static import static
 from django.contrib import admin
+from django.contrib.sitemaps.views import sitemap
 from django.urls import include, path
 from .homepage import HomepageView
 from .cart import CartDrawerView
+from . import legacy_urls
+from .seo import StorefrontSitemap, robots_txt
 
 urlpatterns = [
+    path('robots.txt', robots_txt, name='robots'),
+    path('sitemap.xml', sitemap, {'sitemaps': {'storefront': StorefrontSitemap}}, name='storefront-sitemap'),
     path('admin/', admin.site.urls),
     path('', HomepageView.as_view(), name='home'),
     path('basket/drawer/', CartDrawerView.as_view(), name='cart-drawer'),
     path('', include(apps.get_app_config('oscar').urls[0])),
+    *legacy_urls.urlpatterns,
 ]
 
 if settings.DEBUG:

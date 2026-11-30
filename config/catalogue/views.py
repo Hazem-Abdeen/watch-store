@@ -1,11 +1,43 @@
 from oscar.apps.catalogue.views import *  # noqa: F401,F403
+from django.core.paginator import InvalidPage
+from django.http import Http404
+from oscar.apps.catalogue.views import CatalogueView as OscarCatalogueView
 from oscar.apps.catalogue.views import ProductDetailView as OscarProductDetailView
 from oscar.apps.catalogue.views import ProductCategoryView as OscarProductCategoryView
+from oscar.apps.search.views.base import BaseSearchView
 from catalogue_import.visibility import with_storefront_image
+from catalogue_import.templatetags.storefront_tags import product_details
 from config.catalogue.gender import GENDER_CHOICES
 
 
-class ProductCategoryView(OscarProductCategoryView):
+class StrictListingPagination(BaseSearchView):
+    """Let a missing listing page reach Django's 404 handler outside Oscar's page-one redirect."""
+
+    def paginate_queryset(self, queryset, page_size):
+        values = self.request.GET.getlist('page')
+        if values and (len(values) != 1 or not values[0].isascii() or not values[0].isdecimal()
+                       or len(values[0]) > 9 or int(values[0]) < 1):
+            raise InvalidPage('Invalid listing page.')
+        try:
+            return super().paginate_queryset(queryset, page_size)
+        except Http404 as exc:
+            raise InvalidPage('Listing page does not exist.') from exc
+
+    def get(self, request, *args, **kwargs):
+        try:
+            return super().get(request, *args, **kwargs)
+        except InvalidPage as exc:
+            raise Http404 from exc
+
+
+class CatalogueView(StrictListingPagination, OscarCatalogueView):
+    pass
+
+
+class ProductCategoryView(StrictListingPagination, OscarProductCategoryView):
+    def is_viewable(self, category, request):
+        return request.user.is_staff or (category.is_public and category.ancestors_are_public)
+
     def form_invalid(self, form):
         # Haystack's invalid-form path otherwise has no queryset for facets.
         # Invalid gender choices must never fall back to unfiltered products.
@@ -30,4 +62,4 @@ class ProductDetailView(OscarProductDetailView):
 
     def get_context_data(self, **kwargs):
         self.object._prefetched_public_children = list(with_storefront_image(self.object.children.public()))
-        return super().get_context_data(**kwargs)
+        return super().get_context_data(details=product_details(self.object), **kwargs)

@@ -8,6 +8,7 @@ from oscar.core.loading import get_model
 from homepage.models import HomeHeroSlide
 from homepage.brands import BRANDS_ROOT_SLUG
 from catalogue_import.visibility import with_storefront_image
+from .legacy_urls import is_wordpress_query, query_redirect
 
 
 PRODUCT_LIMIT = 8
@@ -70,6 +71,8 @@ class HomepageView(TemplateView):
     template_name = 'oscar/home.html'
 
     def get(self, request, *args, **kwargs):
+        if is_wordpress_query(request.GET):
+            return query_redirect(request)
         if 'carousel' not in request.GET:
             return super().get(request, *args, **kwargs)
         ranges = {'best-sellers': ('Best Sellers', 'Best Seller'),

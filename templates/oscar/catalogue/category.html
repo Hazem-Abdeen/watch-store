@@ -1,5 +1,8 @@
 {% extends "oscar/catalogue/category.html" %}
-{% load i18n %}
+{% load i18n seo_tags %}
+
+{% block title %}{{ category.get_meta_title }}{% if brand_gender_label %} | {{ brand_gender_label }}{% endif %}{% if page_obj.number > 1 %} | Page {{ page_obj.number }}{% endif %} | {{ shop_name }}{% endblock %}
+{% block description %}{% if category.meta_description %}{{ category.meta_description|plain_meta }}{% else %}Explore the {{ category.name }} collection at Abdeen Watches in Jordan.{% endif %}{% if brand_gender_label %} Watches for {{ brand_gender_label|lower }}.{% endif %}{% if page_obj.number > 1 %} Page {{ page_obj.number }} of {{ paginator.num_pages }}.{% endif %}{% endblock %}
 
 {% block breadcrumbs %}
 <nav aria-label="{% trans 'Breadcrumb' %}">

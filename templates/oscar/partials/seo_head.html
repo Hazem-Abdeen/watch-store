@@ -1,0 +1,3 @@
+{% if canonical %}<link rel="canonical" href="{{ canonical }}">{% endif %}
+{% if noindex %}<meta name="robots" content="noindex,follow">{% endif %}
+{% if product_json %}<script type="application/ld+json">{{ product_json }}</script>{% endif %}

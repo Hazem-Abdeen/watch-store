@@ -1,7 +1,7 @@
 {% extends "oscar/catalogue/detail.html" %}
 {% load static i18n history_tags storefront_display_tags purchase_info_tags currency_filters storefront_tags recommendation_tags %}
 
-{% block description %}{% product_details product as meta_details %}{{ meta_details.description|default:product.get_title|truncatewords:40 }}{% endblock %}
+{% block description %}{% if product.meta_description %}{{ product.meta_description|striptags|truncatewords:40 }}{% else %}{{ product.get_title }} at Abdeen Watches. {{ details.description|truncatewords:28 }}{% endif %}{% endblock %}
 
 {% block styles %}
     {{ block.super }}
@@ -33,7 +33,7 @@
         {% if backbutton %}<a class="abdeen-detail-back" href="{{ backbutton.url }}"><span aria-hidden="true">←</span> {{ backbutton.title }}</a>{% endif %}
         {% endblock %}
         {% include "oscar/partials/alert_messages.html" %}
-        <div id="content_inner">{% block content %}{% product_details product as details %}
+        <div id="content_inner">{% block content %}
 <article class="product_page">
     <div class="row">
 
