@@ -108,11 +108,24 @@ class IndexedCatalogueTests(ImageFixtureMedia, TestCase):
         # On the main catalogue, the earliest item keeps its position.
         self.assertEqual(self.all_page_ids(reverse('catalogue:index'), {})[0], self.accessory.pk)
 
-    def test_explicit_sorts_on_shop_and_brand_match_database_values_on_every_page(self):
+    def test_new_brand_products_follow_group_and_selected_sort_across_pages(self):
+        # Add products to an already populated index through the normal image-save hook.
+        for title, product_class, price in [('Zulu bracelet', self.accessory.product_class, '220'),
+                                            ('Alpha timepiece', self.products[0].product_class, '10')]:
+            product = Product.objects.create(title=title, product_class=product_class)
+            product.categories.add(self.category, self.other_category)
+            if product_class == self.accessory.product_class:
+                product.categories.add(self.jewellery)
+            StockRecord.objects.create(product=product, partner=self.child.stockrecords.get().partner,
+                                       partner_sku=f'SEARCH-{product.pk}', price_currency='JOD',
+                                       price=Decimal(price), num_in_stock=3)
+            with self.captureOnCommitCallbacks(execute=True):
+                add_real_image(product)
         products = list(Product.objects.browsable())
         prices = dict(StockRecord.objects.values_list('product_id', 'price'))
         prices[self.parent.pk] = prices[self.child.pk]
         sorts = {
+            'featured': (lambda p: p.date_created, False),
             'newest': (lambda p: p.date_created, True),
             'price-asc': (lambda p: prices[p.pk], False),
             'price-desc': (lambda p: prices[p.pk], True),
@@ -121,9 +134,18 @@ class IndexedCatalogueTests(ImageFixtureMedia, TestCase):
         }
         for sort, (key, descending) in sorts.items():
             ordered = sorted(products, key=lambda p: (key(p), str(p.pk)), reverse=descending)
-            for url in (self.category.get_absolute_url(), reverse('catalogue:index')):
-                with self.subTest(url=url, sort=sort):
-                    self.assertEqual(self.all_page_ids(url, {'sort_by': sort}), [p.pk for p in ordered])
+            brand_order = sorted(ordered, key=lambda p: p.product_class_id == self.accessory.product_class_id)
+            with self.subTest(sort=sort):
+                self.assertEqual(self.all_page_ids(self.category.get_absolute_url(), {'sort_by': sort}),
+                                 [p.pk for p in brand_order])
+                self.assertEqual(self.all_page_ids(reverse('catalogue:index'), {'sort_by': sort}),
+                                 [p.pk for p in ordered])
+                self.assertEqual(self.all_page_ids(self.jewellery.get_absolute_url(), {'sort_by': sort}),
+                                 [p.pk for p in ordered if p.product_class_id == self.accessory.product_class_id])
+                if sort != 'featured':
+                    other_ids = set(self.other_category.product_set.values_list('pk', flat=True))
+                    self.assertEqual(self.all_page_ids(self.other_category.get_absolute_url(), {'sort_by': sort}),
+                                     [p.pk for p in ordered if p.pk in other_ids])
 
     def test_unpriced_cards_follow_priced_cards_in_both_price_sorts(self):
         unpriced = self.products[0]
@@ -132,7 +154,7 @@ class IndexedCatalogueTests(ImageFixtureMedia, TestCase):
         for sort in ('price-asc', 'price-desc'):
             with self.subTest(sort=sort):
                 ids = self.all_page_ids(self.category.get_absolute_url(), {'sort_by': sort})
-                self.assertEqual(ids[-1], unpriced.pk)
+                self.assertEqual(ids[-2:], [unpriced.pk, self.accessory.pk])
 
     def test_category_text_query_keeps_membership_for_every_sort(self):
         for sort in ('featured', 'newest', 'price-asc', 'price-desc', 'title-asc', 'title-desc'):

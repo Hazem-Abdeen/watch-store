@@ -62,6 +62,14 @@ document.querySelectorAll("[data-detail-gallery]").forEach((gallery) => {
         });
         status.textContent = thumbnail.dataset.galleryStatusText;
     };
+    gallery.querySelectorAll("[data-gallery-step]").forEach((button) => {
+        button.addEventListener("click", () => {
+            const current = thumbnails.findIndex((item) => item.hasAttribute("aria-current"));
+            const next = (current + Number(button.dataset.galleryStep) + thumbnails.length) % thumbnails.length;
+            select(thumbnails[next]);
+        });
+        button.hidden = false;
+    });
     thumbnails.forEach((thumbnail, index) => {
         thumbnail.addEventListener("click", (event) => {
             // Keep modified clicks and the no-JS links to the original image.

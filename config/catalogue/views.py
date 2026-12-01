@@ -41,6 +41,7 @@ class ProductCategoryView(StrictListingPagination, OscarProductCategoryView):
         kwargs['watch_first'] = (
             self.category.depth == 2 and self.category.get_parent().slug == BRANDS_ROOT_SLUG
         )
+        kwargs['watch_first_all_sorts'] = kwargs['watch_first'] and self.category.slug == 'guy-laroche'
         return kwargs
 
     def is_viewable(self, category, request):

@@ -68,10 +68,16 @@ class BrowseCategoryForm(CatalogueOrderingForm, OscarBrowseCategoryForm):
 class CategoryForm(CatalogueOrderingForm, OscarCategoryForm):
     gender = forms.ChoiceField(choices=GENDER_CHOICES, required=False)
 
-    def __init__(self, *args, watch_first=False, **kwargs):
+    def __init__(self, *args, watch_first=False, watch_first_all_sorts=False, **kwargs):
         super().__init__(*args, **kwargs)
         if watch_first:
             self.featured_ordering = ('watch_rank', *self.featured_ordering)
+        if watch_first_all_sorts:
+            # Haystack's Whoosh backend requires every key to use the same direction.
+            self.orderings = {
+                sort: (('-is_watch' if fields[0].startswith('-') else 'watch_rank'), *fields)
+                for sort, fields in self.orderings.items()
+            }
 
     def search(self):
         sqs = super().search()
