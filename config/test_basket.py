@@ -75,7 +75,7 @@ class BasketPresentationTests(TestCase):
             self.assertContains(response, text)
         self.assertNotContains(response, 'id="basket_formset"')
         self.assertNotContains(response, 'href="' + reverse('checkout:index') + '"')
-        self.assertIs(resolve(self.url).func.view_class, get_class('basket.views', 'BasketView'))
+        self.assertTrue(issubclass(resolve(self.url).func.view_class, get_class('basket.views', 'BasketView')))
 
     def test_real_lines_images_prices_totals_and_form_contract(self):
         line = self.add(quantity=2)

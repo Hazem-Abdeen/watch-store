@@ -49,6 +49,8 @@ def valid_host(value):
 
 
 DEBUG = False
+ABDEEN_AVAILABILITY_ONLY_MAX_QUANTITY = integer(
+    'ABDEEN_AVAILABILITY_ONLY_MAX_QUANTITY', ABDEEN_AVAILABILITY_ONLY_MAX_QUANTITY, minimum=1)
 SECRET_KEY = required('DJANGO_SECRET_KEY')
 if (SECRET_KEY.startswith('django-insecure-') or len(SECRET_KEY) < 50
         or len(set(SECRET_KEY)) < 5):

@@ -5,12 +5,15 @@ from django.test import Client, TestCase
 from django.urls import resolve, reverse
 from oscar.core.loading import get_class, get_model
 
+from config.image_test_fixtures import ImageFixtureMedia, add_real_image
 
-class CartDrawerTests(TestCase):
+
+class CartDrawerTests(ImageFixtureMedia, TestCase):
     @classmethod
     def setUpTestData(cls):
         product_class = get_model('catalogue', 'ProductClass').objects.create(name='Watches', track_stock=True)
         cls.product = get_model('catalogue', 'Product').objects.create(title='Drawer watch', product_class=product_class)
+        add_real_image(cls.product)
         partner = get_model('partner', 'Partner').objects.create(name='Supplier')
         cls.stock = get_model('partner', 'StockRecord').objects.create(
             product=cls.product, partner=partner, partner_sku='DRAWER-1',
@@ -57,7 +60,7 @@ class CartDrawerTests(TestCase):
                      'abdeen/images/watch-placeholder.svg', reverse('checkout:index')]:
             self.assertContains(response, text)
         self.assertIs(resolve(self.add_url).func.view_class, get_class('basket.views', 'BasketAddView'))
-        self.assertIs(resolve(self.summary).func.view_class, get_class('basket.views', 'BasketView'))
+        self.assertTrue(issubclass(resolve(self.summary).func.view_class, get_class('basket.views', 'BasketView')))
         self.stock.refresh_from_db()
         self.assertEqual(self.stock.num_in_stock, 3)
 

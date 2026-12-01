@@ -33,6 +33,7 @@
         {% for form in formset %}
         {% with line=form.instance product=form.instance.product %}
             {% purchase_info_for_line request line as session %}
+            {% remaining_quantity basket product line.stockrecord line as remaining %}
             <article class="abdeen-basket-line">
                 {{ form.id }}
                 {% include 'oscar/basket/partials/line_image.html' %}
@@ -52,7 +53,7 @@
                 <div class="abdeen-basket-controls">
                     <label for="{{ form.quantity.id_for_label }}">{% trans 'Quantity' %}<span class="sr-only"> — {{ product.get_title }}</span></label>
                     <div class="abdeen-basket-quantity">
-                        {% render_field form.quantity|remove_attr:"max" class+="form-control" %}
+                        {% if remaining != None %}{% render_field form.quantity class+="form-control" max=remaining data-limit-message=session.availability.limit_message %}{% else %}{% render_field form.quantity|remove_attr:"max" class+="form-control" %}{% endif %}
                         <button class="btn abdeen-basket-update" type="submit" data-loading-text="{% trans 'Updating...' %}">{% trans 'Update' %}</button>
                     </div>
                     <div class="basket-line-actions">

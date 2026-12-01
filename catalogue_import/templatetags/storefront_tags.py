@@ -216,3 +216,17 @@ def catalogue_sorting_available(form):
     return bool(form) and not isinstance(
         form.searchqueryset.query.backend, SimpleSearchBackend,
     )
+
+
+@register.simple_tag
+def remaining_quantity(basket, product, stockrecord, editing_line=None):
+    """Per-order headroom; never expose a tracked stock quantity."""
+    if not stockrecord or not stockrecord.availability_only:
+        return None
+    if not stockrecord.is_available:
+        return editing_line.quantity if editing_line else 0
+    from config.partner.strategy import AvailableToOrder
+    used = sum(line.quantity for line in basket.all_lines()
+               if line.product_id == product.pk and line.stockrecord and line.stockrecord.availability_only
+               and line.pk != getattr(editing_line, 'pk', None))
+    return max(0, AvailableToOrder().order_limit - used)

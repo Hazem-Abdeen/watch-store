@@ -54,11 +54,11 @@ INSTALLED_APPS = [
     'oscar.apps.catalogue.reviews.apps.CatalogueReviewsConfig',
     'oscar.apps.communication.apps.CommunicationConfig',
     'config.partner.apps.PartnerConfig',
-    'oscar.apps.basket.apps.BasketConfig',
+    'config.cart_apps.BasketConfig',
     'oscar.apps.payment.apps.PaymentConfig',
     'config.offer.apps.OfferConfig',
     'config.order.apps.OrderConfig',
-    'oscar.apps.customer.apps.CustomerConfig',
+    'config.cart_apps.CustomerConfig',
     'config.search.apps.SearchConfig',
     'oscar.apps.voucher.apps.VoucherConfig',
     'oscar.apps.wishlists.apps.WishlistsConfig',
@@ -96,6 +96,7 @@ OSCAR_DASHBOARD_NAVIGATION = [*OSCAR_DASHBOARD_NAVIGATION, {
     ],
 }]
 OSCAR_DEFAULT_CURRENCY = 'JOD'
+ABDEEN_AVAILABILITY_ONLY_MAX_QUANTITY = 4
 # The project shipping app changes methods only; retain Oscar's model history.
 MIGRATION_MODULES = {'shipping': 'oscar.apps.shipping.migrations', 'order': 'oscar.apps.order.migrations',
                      'catalogue': 'oscar.apps.catalogue.migrations', 'offer': 'oscar.apps.offer.migrations'}
@@ -126,7 +127,7 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
-    'oscar.apps.basket.middleware.BasketMiddleware',
+    'config.cart.BasketMiddleware',
     'django.contrib.flatpages.middleware.FlatpageFallbackMiddleware',
 ]
 

@@ -1,4 +1,4 @@
-{% load basket_tags %}
+{% load basket_tags storefront_tags %}
 {% load storefront_display_tags %}
 {% load i18n %}
 {% load purchase_info_tags %}
@@ -7,7 +7,8 @@
 
 {% if session.availability.is_available_to_buy and session.price.exists %}
     {% basket_form request product 'multiple' as basket_form %}
-    <form id="add_to_basket_form" action="{% url 'basket:add' pk=product.pk  %}" method="post" class="add-to-basket mb-0" data-cart-add>
+    {% remaining_quantity request.basket product session.stockrecord as remaining %}
+    <form id="add_to_basket_form" action="{% url 'basket:add' pk=product.pk  %}" method="post" class="add-to-basket mb-0" data-cart-add{% if remaining != None %} data-limit-product="{{ product.pk }}" data-order-limit="{{ session.availability.order_limit }}"{% endif %}>
         {% csrf_token %}
         {% if basket_form.is_bound and not basket_form.is_valid %}
             {% trans 'Please check the fields below and try again.' as error_message %}
@@ -19,8 +20,13 @@
         {% for field in basket_form %}
             {% if field.name != 'quantity' %}{% include 'oscar/partials/form_field.html' %}{% endif %}
         {% endfor %}
-        <button type="submit" class="btn btn-lg btn-primary w-100" value="{% trans "Add to Cart" %}" data-loading-text="{% trans 'Adding...' %}">{% trans "Add to Cart" %}</button>
-        {% include 'oscar/catalogue/partials/quantity_field.html' with field=basket_form.quantity %}
+        <button type="submit"{% if remaining == 0 %} disabled{% endif %} class="btn btn-lg btn-primary w-100" value="{% trans "Add to Cart" %}" data-loading-text="{% trans 'Adding...' %}">{% trans "Add to Cart" %}</button>
+        {% include 'oscar/catalogue/partials/quantity_field.html' with field=basket_form.quantity quantity_message=session.availability.limit_message %}
+        {% if remaining != None %}
+            <div class="alert alert-warning" role="status" data-limit-notice{% if remaining != 0 %} hidden{% endif %}>
+                {{ session.availability.limit_message }} {% storefront_whatsapp_url as wa_url %}{% if wa_url %}<a href="{{ wa_url }}">WhatsApp</a>{% endif %}
+            </div>
+        {% endif %}
     </form>
     {% iffeature "wishlists" %}
         {% include "oscar/catalogue/partials/add_to_wishlist.html" %}

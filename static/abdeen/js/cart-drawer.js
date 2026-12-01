@@ -1,5 +1,15 @@
 "use strict";
 
+// Keep native number validation accessible with the same message as Django.
+function validatePurchaseInput(event) {
+    const input = event.target;
+    if (input.matches?.('input[data-limit-message]')) {
+        input.setCustomValidity(input.validity.rangeOverflow ? input.dataset.limitMessage : '');
+    }
+}
+document.addEventListener('input', validatePurchaseInput);
+document.addEventListener('invalid', validatePurchaseInput, true);
+
 // Oscar owns every mutation, price and validation decision. This is presentation.
 (() => {
     const drawer = document.querySelector('[data-cart-drawer]');
@@ -43,6 +53,17 @@
         const content = parse(html).querySelector('[data-cart-content]');
         if (!content) throw new Error('Cart content missing');
         body.replaceChildren(document.importNode(content, true));
+        const form = document.querySelector('form[data-limit-product]');
+        if (form) {
+            const lines = [...content.querySelectorAll('[data-cart-line][data-limit-product]')];
+            const used = lines.filter(line => line.dataset.limitProduct === form.dataset.limitProduct)
+                .reduce((sum, line) => sum + line.querySelector('[data-cart-quantity]').valueAsNumber, 0);
+            const input = form.querySelector('[data-limit-message]');
+            input.max = String(Math.max(0, Number(form.dataset.orderLimit) - used));
+            input.dispatchEvent(new Event('input', {bubbles: true}));
+            form.querySelector('[type="submit"]').disabled = input.max === '0';
+            form.querySelector('[data-limit-notice]').hidden = input.max !== '0';
+        }
         drawer.querySelector('[data-cart-title]').textContent = content.dataset.title;
         document.querySelectorAll('.abdeen-bag-link').forEach((link) => {
             link.setAttribute('aria-label', content.dataset.label);
@@ -110,7 +131,7 @@
         } finally {
             setBusy(false);
             if (button) {
-                button.disabled = false;
+                button.disabled = form.querySelector('[data-limit-message]')?.max === '0';
                 button.classList.remove('disabled');
                 button.innerHTML = label;
             }

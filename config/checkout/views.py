@@ -5,8 +5,12 @@ from django.http import Http404, HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect
 from django.utils.decorators import method_decorator
 from django.forms.models import model_to_dict
+from django.urls import reverse
+from oscar.apps.checkout.exceptions import FailedPreCondition
 from oscar.apps.checkout.views import PaymentDetailsView
 from oscar.core.loading import get_class, get_model
+
+from config.partner.strategy import basket_quantity_error
 
 from .forms import CODCheckoutForm
 
@@ -32,6 +36,12 @@ class CODCheckoutView(PaymentDetailsView):
 
     def get_pre_conditions(self, request):
         return self.pre_conditions
+
+    def check_basket_is_valid(self, request):
+        error = basket_quantity_error(request.basket.all_lines())
+        if error:
+            raise FailedPreCondition(url=reverse("basket:summary"), message=error)
+        return super().check_basket_is_valid(request)
 
     def get_skip_conditions(self, request):
         return []

@@ -3,7 +3,7 @@
 {% block widget %}
 <div class="abdeen-detail-quantity" data-detail-quantity>
     <button type="button" data-quantity-step="-1" aria-label="{% trans 'Decrease quantity' %}" aria-controls="{{ field.auto_id }}" hidden>−</button>
-    {% render_field field class+="form-control" inputmode="numeric" %}
+    {% if remaining != None %}{% render_field field class+="form-control" inputmode="numeric" max=remaining data-limit-message=quantity_message %}{% else %}{% render_field field class+="form-control" inputmode="numeric" %}{% endif %}
     <button type="button" data-quantity-step="1" aria-label="{% trans 'Increase quantity' %}" aria-controls="{{ field.auto_id }}" hidden>+</button>
 </div>
 {% endblock %}

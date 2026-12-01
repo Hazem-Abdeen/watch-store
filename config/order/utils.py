@@ -1,9 +1,18 @@
 """Keep order-line allocation bookkeeping consistent with availability mode."""
 from oscar.apps.order.utils import *  # noqa: F401,F403
 from oscar.apps.order.utils import OrderCreator as OscarOrderCreator
+from oscar.apps.order.exceptions import UnableToPlaceOrder
+
+from config.partner.strategy import basket_quantity_error
 
 
 class OrderCreator(OscarOrderCreator):
+    def place_order(self, basket, *args, **kwargs):
+        error = basket_quantity_error(basket.all_lines())
+        if error:
+            raise UnableToPlaceOrder(error)
+        return super().place_order(basket, *args, **kwargs)
+
     def update_stock_records(self, line):
         if line.stockrecord.availability_only:
             # Always recheck the flag, even if staff later disables class-level
