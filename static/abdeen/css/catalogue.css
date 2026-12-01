@@ -182,9 +182,7 @@
     .abdeen-category-toggle { flex-basis: 32px; height: 36px; }
     .abdeen-catalogue[data-filters-ready] .abdeen-browse-navigation > summary { display: none; }
     .abdeen-catalogue-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-}
-@media (min-width: 1200px) {
-    .abdeen-catalogue-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .abdeen-catalogue-grid .abdeen-product-image img { padding: 4px; }
 }
 @media (max-width: 1023px) {
     .abdeen-catalogue[data-filters-ready] .abdeen-catalogue-sidebar { display: none; }

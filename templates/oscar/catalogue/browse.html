@@ -7,7 +7,7 @@
 {% block styles %}
     {{ block.super }}
     {# Catalogue CSS and JS use their SHA-256 prefixes as browser cache keys. #}
-    <link rel="stylesheet" href="{% static 'abdeen/css/catalogue.css' %}?v=70bb36b785f1">
+    <link rel="stylesheet" href="{% static 'abdeen/css/catalogue.css' %}?v=5dfe7117f864">
 {% endblock %}
 {% block storefront_header %}{% include "oscar/partials/home/header.html" with catalogue_browse=True %}{% endblock %}
 {% block storefront_footer %}{% include "oscar/partials/home/footer.html" with catalogue_browse=True %}{% endblock %}
