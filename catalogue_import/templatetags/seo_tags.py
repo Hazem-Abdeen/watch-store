@@ -10,9 +10,39 @@ from oscar.templatetags.purchase_info_tags import purchase_info_for_product
 from catalogue_import.templatetags.storefront_display_tags import feature_visible
 from catalogue_import.templatetags.storefront_tags import customer_partner_sku
 from catalogue_import.visibility import storefront_images
+from config.partner.pricing import sale_presentation
 from config.seo import PRIVATE_ROOTS, PUBLIC_ORIGIN, indexable_flatpage, tracking_parameter
 
 register = template.Library()
+
+
+def product_offer(request, product, purchase, url):
+    price = purchase.price
+    # Only publish a JOD offer when the storefront actually has a JOD price.
+    if not price.exists or price.currency != 'JOD':
+        return None
+    availability = purchase.availability
+    if not availability.is_available_to_buy:
+        status = 'OutOfStock'
+    elif availability.code == 'available_to_order':
+        # Staff accepts orders subject to confirmation before dispatch.
+        status = 'LimitedAvailability'
+    else:
+        status = 'InStock'
+    offer = {
+        '@type': 'Offer', 'url': url, 'availability': f'https://schema.org/{status}',
+        'priceCurrency': price.currency,
+        'price': str(price.incl_tax if price.is_tax_known else price.excl_tax),
+    }
+    sale = sale_presentation(request, product, purchase)
+    if sale:
+        offer['priceSpecification'] = {
+            '@type': 'UnitPriceSpecification', 'priceType': 'https://schema.org/StrikethroughPrice',
+            'price': str(sale['regular']), 'priceCurrency': sale['currency'],
+        }
+        # Stock-record markdowns have no validity period. Dates on Oscar
+        # conditional offers govern basket discounts, not this displayed price.
+    return offer
 
 
 def product_schema(request, product, url, details):
@@ -27,14 +57,17 @@ def product_schema(request, product, url, details):
         sku = customer_partner_sku(purchase.stockrecord)
         if sku:
             schema['sku'] = sku
-        if purchase.price.exists:
-            price = purchase.price.incl_tax if purchase.price.is_tax_known else purchase.price.excl_tax
-            offer = {'@type': 'Offer', 'url': url, 'priceCurrency': purchase.price.currency, 'price': str(price)}
-            if not purchase.availability.is_available_to_buy:
-                offer['availability'] = 'https://schema.org/OutOfStock'
-            elif purchase.availability.code != 'available_to_order':
-                offer['availability'] = 'https://schema.org/InStock'
+        offer = product_offer(request, product, purchase, url)
+        if offer:
             schema['offers'] = offer
+    description = details.get('description')
+    if not description:
+        facts = [schema['name']]
+        facts.extend(f'{label}: {value}' for label, value in details.get('specifications', ()))
+        if schema.get('sku'):
+            facts.append(f"SKU: {schema['sku']}")
+        description = '. '.join(facts)
+    schema['description'] = description
     # Escaping script delimiters keeps catalogue text inside the JSON data.
     return mark_safe(json.dumps(schema).translate({60: r'\u003C', 62: r'\u003E', 38: r'\u0026'}))
 

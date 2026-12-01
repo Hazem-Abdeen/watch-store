@@ -1,4 +1,5 @@
 import json
+from datetime import timedelta
 from html.parser import HTMLParser
 from io import StringIO
 from pathlib import Path
@@ -12,6 +13,7 @@ from django.contrib.flatpages.models import FlatPage
 from django.core.management import call_command
 from django.test import TestCase, override_settings
 from django.urls import reverse
+from django.utils import timezone
 from oscar.apps.search.views.base import BaseSearchView
 from oscar.core.loading import get_model
 
@@ -287,6 +289,75 @@ class SEOMigrationTests(TestCase):
         self.assertEqual(Head(self.client.get(self.watch.get_absolute_url() + '?utm_medium=referral')).canonicals,
                          head.canonicals)
         self.assertNotEqual(self.assert_one_canonical('/').title, self.assert_one_canonical(reverse('catalogue:index')).title)
+
+    def rendered_product(self, product=None):
+        response = self.client.get((product or self.watch).get_absolute_url())
+        self.assertEqual(response.status_code, 200)
+        html = response.content.decode()
+        self.assertNotRegex(html, r'''(?i)(?:itemtype|typeof)\s*=\s*["'][^"']*\b(?:Product|Offer)\b''')
+        schema = json.loads(Head(response).schema)
+        self.assertEqual(schema['@type'], 'Product')
+        return schema
+
+    def test_offer_tracks_stock_allocations_and_staff_availability(self):
+        stock = self.watch.stockrecords.all()
+        for fields, expected in [
+            ({'num_in_stock': 1}, 'InStock'),
+            ({'num_allocated': 1}, 'OutOfStock'),
+            ({'availability_only': True, 'num_in_stock': None, 'num_allocated': 0,
+              'is_available': True}, 'LimitedAvailability'),
+            ({'is_available': False}, 'OutOfStock'),
+        ]:
+            with self.subTest(fields=fields):
+                stock.update(**fields)
+                offer = self.rendered_product()['offers']
+                self.assertEqual(offer['availability'], 'https://schema.org/' + expected)
+                self.assertEqual((offer['price'], offer['priceCurrency']), ('125.50', 'JOD'))
+                self.assertNotIn('priceSpecification', offer)
+
+    def test_product_without_stockrecord_has_no_offer_or_supplier_sku(self):
+        watch = self.make_watch('Watch without supplier', 'NO-SUPPLIER')
+        schema = self.rendered_product(watch)
+        self.assertNotIn('offers', schema)
+        self.assertNotIn('sku', schema)
+
+    def test_foreign_price_does_not_become_a_jod_offer(self):
+        self.watch.stockrecords.update(price_currency='USD')
+        self.assertNotIn('offers', self.rendered_product())
+
+    def test_schema_uses_visible_prose_or_displayed_specifications(self):
+        self.watch.description = '<p>Brushed steel &amp; blue dial.</p>'
+        self.watch.save()
+        self.assertEqual(self.rendered_product()['description'], 'Brushed steel & blue dial.')
+        self.watch.description = ''
+        self.watch.save()
+        attribute = get_model('catalogue', 'ProductAttribute').objects.create(
+            product_class=self.watch_class, code='movement', name='Movement', type='text')
+        get_model('catalogue', 'ProductAttributeValue').objects.create(
+            product=self.watch, attribute=attribute, value_text='Quartz')
+        schema = self.rendered_product()
+        self.assertIn('Movement: Quartz', schema['description'])
+        self.assertIn(self.watch.title, schema['description'])
+
+    def test_undated_markdown_with_and_without_a_dated_basket_promotion(self):
+        self.watch.stockrecords.update(price='100', regular_price='125.50')
+        offer = self.rendered_product()['offers']
+        self.assertEqual(offer['price'], '100.00')
+        self.assertEqual(offer['priceSpecification'], {
+            '@type': 'UnitPriceSpecification', 'priceType': 'https://schema.org/StrikethroughPrice',
+            'price': '125.50', 'priceCurrency': 'JOD',
+        })
+        self.assertTrue({'validFrom', 'validThrough', 'priceValidUntil'}.isdisjoint(offer))
+        products = get_model('offer', 'Range').objects.create(name='Selected watches')
+        products.add_product(self.watch)
+        now = timezone.now()
+        get_model('offer', 'ConditionalOffer').objects.create(
+            name='Ten percent in basket', start_datetime=now - timedelta(days=1),
+            end_datetime=now + timedelta(days=1),
+            condition=get_model('offer', 'Condition').objects.create(range=products, type='Count', value=1),
+            benefit=get_model('offer', 'Benefit').objects.create(range=products, type='Percentage', value=10),
+        )
+        self.assertEqual(self.rendered_product()['offers'], offer)
 
     def test_read_only_audit_lists_reasons_and_verified_destinations(self):
         with TemporaryDirectory() as directory:
