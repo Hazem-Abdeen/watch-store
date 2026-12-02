@@ -4,7 +4,7 @@
         <img src="{{ photo_url|default:default_photo }}" alt="" width="600" height="900"
              loading="lazy" decoding="async" data-category-image>
         <div class="abdeen-category-copy">
-            <h3 id="category-title-{{ category.pk }}">{{ category.slug|capfirst }}</h3>
+            <h3 id="category-title-{{ category.pk }}">{{ category.slug|capfirst }}'s Watches</h3>
             <span id="category-cta-{{ category.pk }}" class="abdeen-category-cta">
                 Explore Collection {% include "oscar/partials/home/icon.html" with name="arrow" only %}
             </span>

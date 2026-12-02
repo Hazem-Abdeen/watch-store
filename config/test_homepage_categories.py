@@ -27,8 +27,9 @@ class HomepageCategoryPresentationTests(TestCase):
         photos = set()
         for card, category in zip(cards, (self.men, self.women)):
             self.assertIn(f'href="{category.get_absolute_url()}"', card)
-            self.assertIn(f'id="category-title-{category.pk}">{category.name}</h3>', card)
-            self.assertEqual(' '.join(strip_tags(card).split()), f'{category.name} Explore Collection')
+            heading = f"{category.name}'s Watches"
+            self.assertIn(f'id="category-title-{category.pk}">{heading}</h3>', card)
+            self.assertEqual(' '.join(strip_tags(card).split()), f'{heading} Explore Collection')
             photo, = re.findall(r'<img src="(/store-media/images/[^"]+)"', card)
             photos.add(photo)
             self.assertEqual(self.client.get(category.get_absolute_url()).status_code, 200)

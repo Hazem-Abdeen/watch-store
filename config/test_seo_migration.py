@@ -206,6 +206,39 @@ class SEOMigrationTests(TestCase):
             native = self.client.get('/basket/', HTTP_HOST=host)
             self.assertEqual(native['Location'], 'https://' + host + '/basket/')
 
+    def test_home_brand_and_gender_metadata_are_distinct(self):
+        home = self.assert_one_canonical('/')
+        self.assertEqual(home.title.strip(), 'Watches in Jordan with Free Delivery | Abdeen Watches')
+        self.assertIn('free delivery across Jordan in 1–2 business days', home.meta['description'])
+        descriptions = set()
+        for category, query, collection in [
+            (self.men, '', "Men's watches"), (self.women, '', "Women's watches"),
+            (self.casio, '', 'Casio watches'), (self.lotus, '', 'Lotus watches'),
+            (self.casio, '?gender=women', "Women's Casio watches"),
+        ]:
+            with self.subTest(collection=collection):
+                head = self.assert_one_canonical(category.get_absolute_url() + query)
+                self.assertEqual(head.title.strip(), f'{collection} in Jordan | Abdeen Watches')
+                self.assertIn('Free delivery across Jordan in 1–2 business days', head.meta['description'])
+                self.assertNotIn(head.meta['description'], descriptions)
+                descriptions.add(head.meta['description'])
+        other = self.assert_one_canonical(self.shock.get_absolute_url())
+        self.assertEqual(other.title.strip(), 'G-Shock | Abdeen Watches')
+
+    def test_category_dashboard_overrides_take_precedence_independently(self):
+        self.casio.meta_title = 'Selected Casio timepieces'
+        self.casio.save()
+        url = self.casio.get_absolute_url()
+        head = self.assert_one_canonical(url)
+        self.assertEqual(head.title.strip(), 'Selected Casio timepieces | Abdeen Watches')
+        self.assertIn('Casio watches', head.meta['description'])
+        self.casio.meta_title = ''
+        self.casio.meta_description = '<p>Selected by our Aqaba shop.</p>'
+        self.casio.save()
+        head = self.assert_one_canonical(url)
+        self.assertEqual(head.title.strip(), 'Casio watches in Jordan | Abdeen Watches')
+        self.assertEqual(head.meta['description'], 'Selected by our Aqaba shop.')
+
     def test_pagination_checks_current_results_within_each_collection(self):
         self.make_watch('Watch two', 'two')
         self.make_watch('Watch three', 'three')

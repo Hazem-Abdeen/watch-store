@@ -1,6 +1,7 @@
 from oscar.apps.catalogue.views import *  # noqa: F401,F403
 from django.core.paginator import InvalidPage
 from django.http import Http404
+from django.utils.functional import cached_property
 from oscar.apps.catalogue.views import CatalogueView as OscarCatalogueView
 from oscar.apps.catalogue.views import ProductDetailView as OscarProductDetailView
 from oscar.apps.catalogue.views import ProductCategoryView as OscarProductCategoryView
@@ -36,11 +37,13 @@ class CatalogueView(StrictListingPagination, OscarCatalogueView):
 
 
 class ProductCategoryView(StrictListingPagination, OscarProductCategoryView):
+    @cached_property
+    def is_brand(self):
+        return self.category.depth == 2 and self.category.get_parent().slug == BRANDS_ROOT_SLUG
+
     def get_form_kwargs(self):
         kwargs = super().get_form_kwargs()
-        kwargs['watch_first'] = (
-            self.category.depth == 2 and self.category.get_parent().slug == BRANDS_ROOT_SLUG
-        )
+        kwargs['watch_first'] = self.is_brand
         kwargs['watch_first_all_sorts'] = kwargs['watch_first'] and self.category.slug == 'guy-laroche'
         return kwargs
 
@@ -60,7 +63,21 @@ class ProductCategoryView(StrictListingPagination, OscarProductCategoryView):
         form = context['form']
         gender = form.cleaned_data.get('gender', '') if form.is_valid() else ''
         context['brand_gender'] = gender
-        context['brand_gender_label'] = next((label for value, label in GENDER_CHOICES if value == gender), '')
+        genders: dict[str, str] = {value: label for value, label in GENDER_CHOICES}
+        context['brand_gender_label'] = genders.get(gender, '')
+        if self.is_brand:
+            brand = self.category.name
+            brand_watches = brand if brand.lower().endswith('watches') else f'{brand} watches'
+            context['brand_watches'] = brand_watches
+            context['watch_collection'] = f"{genders[gender]}'s {brand_watches}" if gender else brand_watches
+            context['collection_intro'] = (
+                f"Browse {brand_watches} for {gender} at Abdeen Watches." if gender
+                else f"Explore {brand_watches} from Abdeen Watches in Aqaba."
+            )
+        elif self.category.depth == 1 and self.category.slug in genders and not gender:
+            label = genders[self.category.slug]
+            context['watch_collection'] = f"{label}'s watches"
+            context['collection_intro'] = f"Shop {label.lower()}'s watches by brand at Abdeen Watches."
         return context
 
 

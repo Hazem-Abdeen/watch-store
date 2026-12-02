@@ -1,8 +1,8 @@
 {% extends "oscar/catalogue/category.html" %}
 {% load i18n seo_tags %}
 
-{% block title %}{{ category.get_meta_title }}{% if brand_gender_label %} | {{ brand_gender_label }}{% endif %}{% if page_obj.number > 1 %} | Page {{ page_obj.number }}{% endif %} | {{ shop_name }}{% endblock %}
-{% block description %}{% if category.meta_description %}{{ category.meta_description|plain_meta }}{% else %}Explore the {{ category.name }} collection at Abdeen Watches in Jordan.{% endif %}{% if brand_gender_label %} Watches for {{ brand_gender_label|lower }}.{% endif %}{% if page_obj.number > 1 %} Page {{ page_obj.number }} of {{ paginator.num_pages }}.{% endif %}{% endblock %}
+{% block title %}{% if watch_collection and not category.meta_title %}{{ watch_collection }} in Jordan{% else %}{{ category.get_meta_title }}{% if brand_gender_label %} | {{ brand_gender_label }}{% endif %}{% endif %}{% if page_obj.number > 1 %} | Page {{ page_obj.number }}{% endif %} | {{ shop_name }}{% endblock %}
+{% block description %}{% if collection_intro and not category.meta_description %}{{ collection_intro }} Free delivery across Jordan in 1–2 business days.{% else %}{% if category.meta_description %}{{ category.meta_description|plain_meta }}{% else %}Explore the {{ category.name }} collection at Abdeen Watches in Jordan.{% endif %}{% if brand_gender_label %} Watches for {{ brand_gender_label|lower }}.{% endif %}{% endif %}{% if page_obj.number > 1 %} Page {{ page_obj.number }} of {{ paginator.num_pages }}.{% endif %}{% endblock %}
 
 {% block breadcrumbs %}
 <nav aria-label="{% trans 'Breadcrumb' %}">
@@ -18,6 +18,7 @@
 {% block header %}
 <header class="abdeen-catalogue-heading">
     <h1>{{ category.name }}{% if brand_gender_label %} — {{ brand_gender_label }}{% endif %}</h1>
-    {% if brand_gender_label %}<p><a href="{{ category.get_absolute_url }}">View all {{ category.name }}</a></p>{% endif %}
+    {% if watch_collection %}<p>Free delivery across Jordan in 1–2 business days.</p>{% endif %}
+    {% if brand_gender_label %}<p><a href="{{ category.get_absolute_url }}">View all {{ brand_watches|default:category.name }}</a></p>{% endif %}
 </header>
 {% endblock %}
