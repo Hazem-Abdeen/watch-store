@@ -1,4 +1,44 @@
-# Homepage hero slides
+# Homepage hero
+
+## Campaign film
+
+The homepage defaults to `HOMEPAGE_HERO_MODE=video`. To restore the dashboard-managed
+slider and its compact white header, set `HOMEPAGE_HERO_MODE=image` in the Django
+service environment and restart the existing Gunicorn unit. Set it to `video`
+and restart to return to the film. Editors can manage slides in either mode.
+
+The film template is `templates/oscar/partials/home/video_hero.html`. Edit the H1
+or the “Explore Collection” link there. Remove the link to omit the CTA. The
+watch and closing Ducati mark are centered, so the visible copy is limited to the
+catalogue link. Adjust the desktop and mobile `--film-position` values in
+`assets/styles/video-hero.css` when changing campaigns. A portrait viewport crops
+the left and right of the landscape master.
+
+### Replacing the film
+
+Keep the source under the Git-ignored `design-reference/` directory. Inspect
+the new master and choose a representative poster frame before encoding. These
+commands reproduce this campaign from its 1080p master. For a smaller source,
+choose a size at or below its original dimensions. The source already has stereo
+AAC, so the encode copies its audio packets. For another audio codec, use
+`-c:a aac -b:a 160k` in place of `-c:a copy`.
+
+```bash
+ffmpeg -i design-reference/hero-video-original.mp4 \
+  -vf scale=1600:900 -c:v libx264 -threads 6 -preset slow -crf 24.5 \
+  -pix_fmt yuv420p -c:a copy -movflags +faststart static/abdeen/videos/hero.mp4
+ffmpeg -ss 6.6 -i design-reference/hero-video-original.mp4 -frames:v 1 \
+  -vf scale=1600:900 -quality 85 static/abdeen/videos/hero-poster.webp
+```
+
+FFmpeg prompts before replacing existing files. Check the poster, framing, sound
+and closing frame locally. Build the CSS and collect static files during release.
+The asset URLs are stable, so invalidate these URLs if the public CDN applies a
+long-lived cache policy. The documented Nginx static alias supports range requests
+and conditional caching with the standard MIME types file. The sample configuration
+does not specify a freshness lifetime.
+
+## Homepage hero slides
 
 Manage campaigns in **Oscar Dashboard → Homepage → Hero Slides**, at
 `/dashboard/homepage/hero-slides/`. Active staff accounts can manage slides;

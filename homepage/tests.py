@@ -32,6 +32,29 @@ class HeroTestCase(TestCase):
         return HomeHeroSlide.objects.create(**kwargs)
 
 
+class VideoHeroTests(HeroTestCase):
+    @override_settings(HOMEPAGE_HERO_MODE='video')
+    def test_film_replaces_only_homepage_campaign(self):
+        slide = self.slide()
+        response = self.client.get('/')
+        self.assertTemplateUsed(response, 'oscar/partials/home/video_hero.html')
+        self.assertTemplateNotUsed(response, 'oscar/partials/home/hero.html')
+        self.assertNotContains(response, slide.desktop_image.url)
+        self.assertContains(response, 'abdeen-film-header')
+        self.assertContains(response, 'muted loop playsinline')
+        self.assertContains(response, reverse('catalogue:index'))
+        self.assertNotContains(self.client.get(reverse('catalogue:index')), 'abdeen-film-header')
+
+    @override_settings(HOMEPAGE_HERO_MODE='image')
+    def test_image_mode_omits_all_film_assets(self):
+        self.slide()
+        response = self.client.get('/')
+        self.assertTemplateUsed(response, 'oscar/partials/home/hero.html')
+        for asset in ('hero.mp4', 'hero-poster.webp', 'video-hero.js', 'abdeen-film-header'):
+            self.assertNotContains(response, asset)
+
+
+@override_settings(HOMEPAGE_HERO_MODE='image')
 class HeroTests(HeroTestCase):
     def test_ordering_including_ties(self):
         last = self.slide(display_order=20)
@@ -258,7 +281,8 @@ class HeroDashboardTests(HeroTestCase):
         self.assertFalse(first.is_active)
         self.assertTrue(second.is_active)
         self.assertEqual(list(HomeHeroSlide.objects.all()), [second, first])
-        self.assertEqual(self.client.get('/').context['hero_slides'], [second])
+        with self.settings(HOMEPAGE_HERO_MODE='image'):
+            self.assertEqual(self.client.get('/').context['hero_slides'], [second])
 
     def test_invalid_reorder_is_atomic(self):
         self.staff_login()

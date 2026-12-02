@@ -16,7 +16,7 @@ const geometry = page => page.evaluate(() => {
         const r = document.querySelector(selector).getBoundingClientRect();
         return {x:r.x, y:r.y + (documentPosition ? scrollY : 0), width:r.width, height:r.height};
     };
-    return {header:rect('[data-home-header]'), hero:rect('.campaign-hero', true), logo:rect('header .abdeen-logo'), actions:rect('.abdeen-header-actions')};
+    return {header:rect('[data-home-header]'), hero:rect('#hero', true), logo:rect('header .abdeen-logo'), actions:rect('.abdeen-header-actions')};
 });
 (async () => {
     const browser = await chromium.launch({executablePath:process.env.CHROME_PATH || '/usr/bin/google-chrome', headless:true});

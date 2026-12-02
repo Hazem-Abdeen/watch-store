@@ -16,6 +16,7 @@ with TemporaryDirectory(prefix='hero-preview-') as preview:
             source.backup(target)
     settings.DATABASES['default']['NAME'] = preview / 'db.sqlite3'
     settings.MEDIA_ROOT = preview / 'media'
+    settings.HOMEPAGE_HERO_MODE = 'image'
     import django
     django.setup()
     call_command('migrate', verbosity=0)

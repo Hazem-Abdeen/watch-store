@@ -1,0 +1,72 @@
+.abdeen-film {
+    --film-position: 50% 50%;
+    isolation: isolate;
+    position: relative;
+    width: 100%;
+    height: 100vh;
+    overflow: hidden;
+    background: #100c0d;
+    color: white;
+}
+@supports (height: 100svh) {
+    .abdeen-film { height: 100svh; }
+}
+.abdeen-film-media { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: var(--film-position); }
+.abdeen-film::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(to bottom, #0008, transparent 18%, transparent 82%, #0006);
+}
+.abdeen-film-header { position: fixed; inset-inline: 0; transition: background-color .25s, color .25s, border-color .25s; }
+.abdeen-film-header.is-over-film ~ .abdeen-whatsapp-fab { display: none; }
+.abdeen-film-header.is-over-film { background: transparent; border-color: transparent; color: #fff; }
+.abdeen-film-header .abdeen-menu-panel { color: #171717; }
+.abdeen-film-header.is-over-film .abdeen-icon-button,
+.abdeen-film-header.is-over-film .abdeen-desktop-nav > a,
+.abdeen-film-header.is-over-film .abdeen-desktop-nav > details > summary { color: white; background: transparent; }
+.abdeen-film-header .abdeen-logo { position: relative; }
+.abdeen-film-header .abdeen-film-logo { position: absolute; inset: 0; opacity: 0; }
+.abdeen-film-header.is-over-film .abdeen-film-logo { opacity: 1; }
+.abdeen-film-header.is-over-film .abdeen-logo img:last-child { opacity: 0; }
+.abdeen-home-film { position: relative; }
+.abdeen-home-film > #messages { position: absolute; inset: 80px 16px auto; z-index: 2; pointer-events: none; }
+.abdeen-home-film > #messages .alert { pointer-events: auto; }
+.abdeen-film-actions {
+    position: absolute; inset-inline: 0; bottom: max(25px, env(safe-area-inset-bottom)); z-index: 1;
+    display: flex; align-items: center; justify-content: space-between; pointer-events: none;
+}
+.abdeen-film-actions > * { pointer-events: auto; }
+.abdeen-film-cta, .abdeen-film-sound, .abdeen-film-still {
+    color: white; background: rgba(16, 14, 14, .54); border: 1px solid #ffffffa8;
+    backdrop-filter: blur(6px); transition: color .2s, background-color .2s;
+}
+.abdeen-film-cta {
+    display: inline-flex; align-items: center;
+    gap: 14px; min-height: 46px; padding: 0 18px; font-size: 12px; font-weight: 600; letter-spacing: .045em;
+}
+.abdeen-film-cta .abdeen-icon { width: 16px; }
+.abdeen-film-sound {
+    width: 46px; height: 46px;
+    border-radius: 50%; display: grid; place-items: center;
+}
+.abdeen-film-sound[aria-pressed="false"] .sound-on, .abdeen-film-sound[aria-pressed="true"] .sound-off { display: none; }
+.abdeen-film-still:focus { position: absolute; top: 88px; bottom: auto; left: max(18px, env(safe-area-inset-left)); z-index: 1; padding: 12px 18px; }
+.abdeen-film :is(button, a):focus-visible { outline: 2px solid white; outline-offset: 3px; }
+@media (hover: hover) {
+    .abdeen-film-cta:hover, .abdeen-film-sound:hover { color: #111; background: #fff; }
+}
+/* Keep both hero controls on the same baseline at narrower widths. */
+@media (max-width: 1400px) {
+    .abdeen-film-actions { bottom: calc(88px + env(safe-area-inset-bottom)); }
+}
+@media (max-width: 639px) {
+    .abdeen-film-actions { bottom: calc(76px + env(safe-area-inset-bottom)); }
+}
+@media (max-width: 767px) {
+    .abdeen-film { --film-position: 50% 48%; }
+}
+@media (scripting: none) {
+    .abdeen-film-header.is-over-film { background-color: #171717; }
+}
+@media (max-width: 360px) {
+    .abdeen-film-cta { gap: 8px; padding-inline: 12px; }
+}

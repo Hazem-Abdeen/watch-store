@@ -6,6 +6,7 @@
 @import "./homepage.css";
 @import "./product-card.css";
 @import "./hero.css";
+@import "./video-hero.css";
 
 @source "../../templates";
 @source "../../static/abdeen/js";

@@ -1,8 +1,9 @@
 {% load static brand_navigation %}
 {% brand_navigation as brand_menu %}
-<header class="abdeen-chrome abdeen-header{% if compact_home_header %} abdeen-header-compact{% endif %}" data-home-header>
+<header class="abdeen-chrome abdeen-header{% if compact_home_header %} abdeen-header-compact{% endif %}{% if video_hero %} abdeen-film-header is-over-film{% endif %}" data-home-header>
     <div class="abdeen-shell abdeen-nav-row">
         <a class="abdeen-logo" href="{% url 'home' %}" aria-label="Abdeen Watches home">
+            {% if video_hero %}<img class="abdeen-film-logo" src="{% static 'abdeen/images/black.png' %}" alt="" width="1774" height="887">{% endif %}
             {# The supplied white-background version contains dark lettering. #}
             <img src="{% static 'abdeen/images/white.png' %}" alt="Abdeen Watches" width="1773" height="885">
         </a>

@@ -1,5 +1,6 @@
 """Homepage presentation using Oscar's manually curated catalogue data."""
 
+from django.conf import settings
 from django.db.models import Exists, OuterRef, Subquery
 from django.http import Http404, JsonResponse
 from django.template.loader import render_to_string
@@ -126,8 +127,11 @@ class HomepageView(TemplateView):
                         filters[token] = category.name
                 product.homepage_filter_tokens = ' '.join(tokens)
 
+        context['video_hero'] = settings.HOMEPAGE_HERO_MODE == 'video'
+        if not context['video_hero']:
+            context['hero_slides'] = list(HomeHeroSlide.objects.filter(is_active=True).exclude(desktop_image=''))
+
         context.update(
-            hero_slides=list(HomeHeroSlide.objects.filter(is_active=True).exclude(desktop_image='')),
             homepage_categories=list(categories[:CATEGORY_LIMIT]),
             homepage_brands=brands,
             best_sellers=best_sellers,

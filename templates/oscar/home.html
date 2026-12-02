@@ -4,14 +4,23 @@
 {% block title %}Watches in Jordan with Free Delivery | Abdeen Watches{% endblock %}
 {% block description %}Shop men's and women's watches online or visit Abdeen Watches in Aqaba. Enjoy free delivery across Jordan in 1–2 business days.{% endblock %}
 
+{% block extrahead %}
+    {{ block.super }}
+    {% if video_hero %}<link rel="preload" as="image" type="image/webp" href="{% static 'abdeen/videos/hero-poster.webp' %}" fetchpriority="high">{% endif %}
+{% endblock %}
+
 {% block storefront_header %}{% include "oscar/partials/home/header.html" with compact_home_header=True %}{% endblock %}
 {% block storefront_footer %}{% include "oscar/partials/home/footer.html" %}{% endblock %}
 
 {% block content_wrapper %}
-    <div class="abdeen-home">
+    <div class="abdeen-home{% if video_hero %} abdeen-home-film{% endif %}">
         {% include "oscar/partials/alert_messages.html" %}
         {% block content %}
-            {% include "oscar/partials/home/hero.html" %}
+            {% if video_hero %}
+                {% include "oscar/partials/home/video_hero.html" %}
+            {% else %}
+                {% include "oscar/partials/home/hero.html" %}
+            {% endif %}
             {% category_tree depth=1 as collection_categories %}
             {% include "oscar/partials/home/categories.html" with homepage_categories=collection_categories %}
             {% include "oscar/partials/home/brands.html" %}
@@ -27,5 +36,9 @@
     {{ block.super }}
     <script src="{% static 'abdeen/js/homepage.js' %}" defer></script>
     <script src="{% static 'abdeen/js/carousels.js' %}" defer></script>
-    <script src="{% static 'abdeen/js/hero.js' %}" defer></script>
+    {% if video_hero %}
+        <script src="{% static 'abdeen/js/video-hero.js' %}" defer></script>
+    {% else %}
+        <script src="{% static 'abdeen/js/hero.js' %}" defer></script>
+    {% endif %}
 {% endblock %}
