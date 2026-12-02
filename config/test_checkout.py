@@ -62,13 +62,13 @@ class CODCheckoutTests(ImageFixtureMedia, TestCase):
         self.assertContains(response, order.number)
         self.assertContains(response, 'Cash on Delivery (COD)')
         self.assertContains(response, 'Payment due on delivery')
-        self.assertEqual(order.total_incl_tax, Decimal('127.50'))
-        self.assertEqual(order.shipping_incl_tax, Decimal('2.00'))
-        self.assertEqual(order.shipping_excl_tax, Decimal('2.00'))
+        self.assertEqual(order.total_incl_tax, Decimal('125.50'))
+        self.assertEqual(order.shipping_incl_tax, Decimal('0.00'))
+        self.assertEqual(order.shipping_excl_tax, Decimal('0.00'))
         self.assertEqual(order.shipping_code, Delivery().code)
         self.assertEqual(order.shipping_method, 'Delivery')
-        self.assertContains(response, 'Delivery · 2.00 JOD')
-        self.assertContains(response, 'Payment due on delivery: 127.5 JOD')
+        self.assertContains(response, 'Free Delivery')
+        self.assertContains(response, 'Payment due on delivery: 125.5 JOD')
         self.assertEqual(str(order.shipping_address.phone_number), '+962791234567')
         self.assertEqual(order.shipping_address.notes, 'Call on arrival')
         self.assertIsNone(order.billing_address_id)
@@ -92,7 +92,7 @@ class CODCheckoutTests(ImageFixtureMedia, TestCase):
         self.assertContains(self.client.get(reverse('basket:summary')), self.product.title)
         response = self.client.get(reverse('checkout:index'))
         for text in ['Contact', 'Delivery', 'Shipping method', 'Cash on Delivery (COD)', 'PLACE ORDER',
-                     '1–2 business days', 'Subtotal', self.product.title, '2.00 JOD']:
+                     '1–2 business days', 'Subtotal', self.product.title, 'Free Delivery']:
             self.assertContains(response, text)
         for text in ['Billing address', 'Pay now', 'card_number', 'Continue as guest']:
             self.assertNotContains(response, text)
@@ -126,12 +126,12 @@ class CODCheckoutTests(ImageFixtureMedia, TestCase):
         self.assertEqual(order.guest_email, 'guest@example.test')
         history = self.client.get(reverse('customer:order-list'))
         self.assertContains(history, order.number)
-        self.assertContains(history, '127.5 JOD')
+        self.assertContains(history, '125.5 JOD')
         detail = self.client.get(reverse('customer:order', kwargs={'order_number': order.number}))
         self.assertContains(detail, self.product.title)
         self.assertContains(detail, 'Shipping total')
-        self.assertContains(detail, '2 JOD')
-        self.assertContains(detail, '127.5 JOD')
+        self.assertContains(detail, 'Free Delivery')
+        self.assertContains(detail, '125.5 JOD')
         self.assertEqual(UserAddress.objects.filter(user=self.user).count(), 1)
         address.refresh_from_db()
         self.assertEqual(address.num_orders_as_shipping_address, 1)
@@ -213,6 +213,9 @@ class CODCheckoutTests(ImageFixtureMedia, TestCase):
             order = Order.objects.get()
             self.assertEqual(order.shipping_incl_tax, Decimal('5'))
             self.assertEqual(order.total_incl_tax, Decimal('130.50'))
+        confirmation = self.client.get(reverse('checkout:thank-you'))
+        self.assertContains(confirmation, 'Express delivery · 5.00 JOD')
+        self.assertNotContains(confirmation, 'Free Delivery')
 
     def test_no_shipping_method_prevents_order(self):
         self.add()
@@ -285,7 +288,7 @@ class CODCheckoutTests(ImageFixtureMedia, TestCase):
         self.stock.save()
         response = self.checkout(quote=quote)
         self.assertContains(response, 'Please review the total')
-        self.assertEqual(response.context['order_total'].incl_tax, Decimal('142'))
+        self.assertEqual(response.context['order_total'].incl_tax, Decimal('140'))
         self.assertFalse(Order.objects.exists())
 
     def test_placement_failure_restores_basket_for_retry(self):
@@ -325,11 +328,11 @@ class CODCheckoutTests(ImageFixtureMedia, TestCase):
         self.post(reverse('basket:vouchers-add'), {'code': voucher.code})
         response = self.client.get(reverse('checkout:index'))
         self.assertContains(response, 'COD10')
-        self.assertEqual(response.context['order_total'].incl_tax, Decimal('114.95'))
+        self.assertEqual(response.context['order_total'].incl_tax, Decimal('112.95'))
         self.checkout(quote=response.context['quote'], follow=True)
         order = Order.objects.get()
-        self.assertEqual(order.total_incl_tax, Decimal('114.95'))
-        self.assertEqual(order.shipping_incl_tax, Decimal('2.00'))
+        self.assertEqual(order.total_incl_tax, Decimal('112.95'))
+        self.assertEqual(order.shipping_incl_tax, Decimal('0.00'))
         self.assertEqual(order.discounts.get().amount, Decimal('12.55'))
         self.assertEqual(order.sources.get().balance, order.total_incl_tax)
 
@@ -338,47 +341,47 @@ class CODCheckoutTests(ImageFixtureMedia, TestCase):
         for url in ['/', reverse('catalogue:index'), reverse('basket:summary'), self.product.get_absolute_url(), reverse('customer:login')]:
             self.assertNotContains(self.client.get(url, follow=True), 'abdeen/css/checkout.css')
 
-    def test_189_jod_product_stores_191_jod_order_and_cod_after_refresh(self):
+    def test_189_jod_product_stores_189_jod_order_and_cod_after_refresh(self):
         self.stock.price = Decimal('189.00')
         self.stock.save()
         basket = self.add()
         page = self.client.get(reverse('checkout:index'))
         self.assertEqual(page.context['basket'].total_incl_tax, Decimal('189.00'))
-        self.assertEqual(page.context['shipping_charge'].incl_tax, Decimal('2.00'))
-        self.assertEqual(page.context['order_total'].incl_tax, Decimal('191.00'))
-        self.assertContains(page, '2.00 JOD')
-        self.assertContains(page, '191 JOD')
+        self.assertEqual(page.context['shipping_charge'].incl_tax, Decimal('0.00'))
+        self.assertEqual(page.context['order_total'].incl_tax, Decimal('189.00'))
+        self.assertContains(page, 'Free Delivery')
+        self.assertContains(page, '189 JOD')
         quote = page.context['quote']
         self.checkout(quote=quote, follow=True)
         for _ in range(2):
             confirmation = self.client.get(reverse('checkout:thank-you'))
-            self.assertContains(confirmation, 'Delivery · 2.00 JOD')
-            self.assertContains(confirmation, 'Payment due on delivery: 191 JOD')
+            self.assertContains(confirmation, 'Free Delivery')
+            self.assertContains(confirmation, 'Payment due on delivery: 189 JOD')
         self.checkout(quote=quote)
         order = Order.objects.get(basket=basket)
-        self.assertEqual(order.total_incl_tax, Decimal('191.00'))
-        self.assertEqual(order.shipping_incl_tax, Decimal('2.00'))
-        self.assertEqual(order.shipping_excl_tax, Decimal('2.00'))
-        self.assertEqual(order.sources.get().balance, Decimal('191.00'))
-        self.assertEqual(order.sources.get().amount_allocated, Decimal('191.00'))
+        self.assertEqual(order.total_incl_tax, Decimal('189.00'))
+        self.assertEqual(order.shipping_incl_tax, Decimal('0.00'))
+        self.assertEqual(order.shipping_excl_tax, Decimal('0.00'))
+        self.assertEqual(order.sources.get().balance, Decimal('189.00'))
+        self.assertEqual(order.sources.get().amount_allocated, Decimal('189.00'))
         self.assertEqual(Order.objects.count(), 1)
         self.stock.refresh_from_db()
         self.assertEqual(self.stock.num_allocated, 1)
 
-    def test_quantity_greater_than_one_charges_delivery_once(self):
+    def test_quantity_greater_than_one_has_free_delivery(self):
         self.add(quantity=3)
         page = self.client.get(reverse('checkout:index'))
-        self.assertEqual(page.context['order_total'].incl_tax, Decimal('378.50'))
+        self.assertEqual(page.context['order_total'].incl_tax, Decimal('376.50'))
         self.checkout(quote=page.context['quote'], follow=True)
         order = Order.objects.get()
         self.assertEqual(order.lines.get().quantity, 3)
-        self.assertEqual(order.shipping_incl_tax, Decimal('2.00'))
-        self.assertEqual(order.total_incl_tax, Decimal('378.50'))
-        self.assertEqual(order.sources.get().balance, Decimal('378.50'))
+        self.assertEqual(order.shipping_incl_tax, Decimal('0.00'))
+        self.assertEqual(order.total_incl_tax, Decimal('376.50'))
+        self.assertEqual(order.sources.get().balance, Decimal('376.50'))
         self.stock.refresh_from_db()
         self.assertEqual(self.stock.num_allocated, 3)
 
-    def test_multiple_products_charge_delivery_once(self):
+    def test_multiple_products_have_free_delivery(self):
         self.add()
         product = get_model('catalogue', 'Product').objects.create(title='Second watch', product_class=self.product_class)
         stock = get_model('partner', 'StockRecord').objects.create(product=product, partner=self.stock.partner,
@@ -388,24 +391,24 @@ class CODCheckoutTests(ImageFixtureMedia, TestCase):
         order = Order.objects.get()
         self.assertEqual(order.lines.count(), 2)
         self.assertEqual(order.basket_total_incl_tax, Decimal('503.50'))
-        self.assertEqual(order.shipping_incl_tax, Decimal('2.00'))
-        self.assertEqual(order.total_incl_tax, Decimal('505.50'))
-        self.assertEqual(order.sources.get().balance, Decimal('505.50'))
+        self.assertEqual(order.shipping_incl_tax, Decimal('0.00'))
+        self.assertEqual(order.total_incl_tax, Decimal('503.50'))
+        self.assertEqual(order.sources.get().balance, Decimal('503.50'))
         stock.refresh_from_db()
         self.stock.refresh_from_db()
         self.assertEqual(stock.num_allocated, 2)
         self.assertEqual(self.stock.num_allocated, 1)
 
-    def test_stale_free_shipping_quote_requires_review_at_new_rate(self):
+    def test_stale_paid_shipping_quote_requires_review_at_new_rate(self):
         self.add()
-        free = get_class('shipping.methods', 'Free')()
-        with patch('config.shipping.repository.Repository.methods', (free,)):
+        previous_method = Delivery(charge_excl_tax=Decimal('2.00'), charge_incl_tax=Decimal('2.00'))
+        with patch('config.shipping.repository.Repository.methods', (previous_method,)):
             quote = self.client.get(reverse('checkout:index')).context['quote']
         response = self.checkout(quote=quote)
         self.assertContains(response, 'Please review the total')
-        self.assertEqual(response.context['order_total'].incl_tax, Decimal('127.50'))
+        self.assertEqual(response.context['order_total'].incl_tax, Decimal('125.50'))
         self.assertFalse(Order.objects.exists())
-        forged = self.checkout({'method_code': free.code})
+        forged = self.checkout({'method_code': 'unknown-method'})
         self.assertIn('method_code', forged.context['form'].errors)
         self.assertFalse(Order.objects.exists())
 
@@ -433,7 +436,7 @@ class CODCheckoutTests(ImageFixtureMedia, TestCase):
         self.post(reverse('basket:vouchers-add'), {'code': voucher.code})
         self.checkout(follow=True)
         order = Order.objects.get()
-        self.assertEqual(order.shipping_incl_tax, Decimal('2.00'))
-        self.assertEqual(order.total_incl_tax, Decimal('127.50'))
-        self.assertEqual(order.sources.get().balance, Decimal('127.50'))
+        self.assertEqual(order.shipping_incl_tax, Decimal('0.00'))
+        self.assertEqual(order.total_incl_tax, Decimal('125.50'))
+        self.assertEqual(order.sources.get().balance, Decimal('125.50'))
         self.assertFalse(order.shipping_discounts)

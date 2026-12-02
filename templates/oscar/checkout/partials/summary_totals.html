@@ -1,5 +1,5 @@
 {% extends "oscar/basket/partials/basket_totals.html" %}
-{% load i18n currency_filters %}
+{% load i18n currency_filters storefront_tags %}
 
 {% block basket_header %}{% endblock %}
 {% block basket_total %}
@@ -10,7 +10,7 @@
 {% endblock %}
 {% block shipping_totals %}
     {% if shipping_method.is_discounted %}{{ block.super }}{% elif shipping_method %}
-    <tr><th>{% trans 'Shipping' %}</th><td class="text-right">{% if not show_tax_separately and shipping_charge.is_tax_known %}{{ shipping_charge.incl_tax|floatformat:"2u" }}{% else %}{{ shipping_charge.excl_tax|floatformat:"2u" }}{% endif %} {{ basket.currency }}</td></tr>
+    <tr><th>{% trans 'Shipping' %}</th><td class="text-right">{% if not show_tax_separately and shipping_charge.is_tax_known %}{{ shipping_charge.incl_tax|delivery_price:basket.currency }}{% else %}{{ shipping_charge.excl_tax|delivery_price:basket.currency }}{% endif %}</td></tr>
     {% else %}<tr><td colspan="2" class="abdeen-checkout-pending">{% trans 'Shipping and the final total will appear after your delivery method is selected.' %}</td></tr>{% endif %}
 {% endblock %}
 {% block order_total %}{% if order_total %}

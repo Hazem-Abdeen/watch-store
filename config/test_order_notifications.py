@@ -82,7 +82,7 @@ class OrderNotificationTests(EmailFixtures, TestCase):
         self.assert_messages(order)
         self.assertIsNone(order.user_id)
         self.assertNotIn(order.email, mail.outbox[1].to)
-        for text in ['Subtotal: 125.5 JOD', 'Shipping: 2 JOD', 'Final total: 127.5 JOD']:
+        for text in ['Subtotal: 125.5 JOD', 'Shipping: Free Delivery', 'Final total: 125.5 JOD']:
             self.assertIn(text, mail.outbox[0].body)
             self.assertIn(text, mail.outbox[1].body)
 
@@ -99,7 +99,7 @@ class OrderNotificationTests(EmailFixtures, TestCase):
         self.assertEqual(order.lines.get().quantity, 2)
         for message in mail.outbox:
             self.assertIn('Quantity: 2', message.body)
-            self.assertIn('Final total: 253 JOD', message.body)
+            self.assertIn('Final total: 251 JOD', message.body)
             self.assertIn('Call on arrival <please>\nUse side entrance', message.body)
             self.assertIn('Call on arrival &lt;please&gt;<br>Use side entrance', message.alternatives[0].content)
 
@@ -378,7 +378,7 @@ class OrderEmailCommitSafetyTests(EmailFixtures, TransactionTestCase):
         self.assertContains(response, order.number)
         self.assertNotContains(response, 'SENSITIVE_SMTP_PASSWORD')
         self.assertNotIn('SENSITIVE_SMTP_PASSWORD', ' '.join(logs.output))
-        self.assertEqual(order.total_incl_tax, Decimal('127.50'))
+        self.assertEqual(order.total_incl_tax, Decimal('125.50'))
         self.assertEqual(order.sources.get().amount_debited, 0)
         self.basket.refresh_from_db()
         self.stock.refresh_from_db()

@@ -25,9 +25,9 @@ const base='http://127.0.0.1:8023';
   assert.equal(order.basket_orders,1);
   assert.equal(order.transactions,0);
   assert.equal(Number(order.debited),0);
-  assert.equal(Number(order.shipping),2);
-  assert.equal(Number(order.total),191);
-  assert.equal(Number(order.balance),191);
+  assert.equal(Number(order.shipping),0);
+  assert.equal(Number(order.total),189);
+  assert.equal(Number(order.balance),189);
   assert.deepEqual(order.notifications,[{kind:'customer',status:'sent'},{kind:'merchant',status:'sent'}]);
   console.log(JSON.stringify({statuses,order:order.number,basketOrders:order.basket_orders,status:'PASS'}));
  } finally {await browser.close();}

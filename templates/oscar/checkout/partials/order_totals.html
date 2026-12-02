@@ -1,0 +1,8 @@
+{% extends "oscar/order/partials/basket_totals.html" %}
+{% load i18n %}
+
+{% block shipping_total %}
+    {% if order.shipping_incl_tax == 0 and not order.has_shipping_discounts %}
+        <tr><th>{% trans 'Shipping charge' %}</th><td class="text-right">{% trans 'Free Delivery' %}</td></tr>
+    {% else %}{{ block.super }}{% endif %}
+{% endblock %}

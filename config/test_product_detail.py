@@ -295,10 +295,10 @@ class ProductDetailTests(TestCase):
         self.assertNotContains(response, 'Product Details')
         body = summary[1]
         positions = [body.index(text) for text in ('DETAIL-1', '125.5 JOD',
-            'Shipping calculated at checkout.', 'In stock, ready to ship', 'id="add_to_basket_form"', 'data-detail-quantity')]
+            'Free Delivery', 'In stock, ready to ship', 'id="add_to_basket_form"', 'data-detail-quantity')]
         self.assertEqual(positions, sorted(positions))
         self.assertNotContains(response, 'Tax included')
-        self.assertNotContains(response, '123456789012')
+        self.assertNotIn('123456789012', body)
         self.assertContains(response, 'type="number" name="quantity"')
         self.assertNotContains(response, 'max="3"')
 

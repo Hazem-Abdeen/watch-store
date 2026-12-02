@@ -102,7 +102,7 @@
     {# Scope the label override to this page; checkout keeps its own totals template. #}
     {% include 'oscar/basket/partials/summary_totals.html' with editable=1 %}
     <a href="{% url 'checkout:index' %}" class="btn abdeen-basket-checkout">{% trans 'Proceed to checkout' %}<span aria-hidden="true">→</span></a>
-    <p class="abdeen-basket-shipping-note">{% trans 'Shipping and any applicable taxes are confirmed at checkout.' %}</p>
+    <p class="abdeen-basket-shipping-note">{% trans 'Any applicable taxes are confirmed at checkout.' %}</p>
 </section>
 {% endblock %}
 </div>

@@ -26,8 +26,8 @@ class DeliveryTests(SimpleTestCase):
                     self.assertIsInstance(methods[0], Delivery)
                     charge = methods[0].calculate(basket)
                     self.assertEqual(charge.currency, 'JOD')
-                    self.assertEqual(charge.excl_tax, Decimal('2.00'))
-                    self.assertEqual(charge.incl_tax, Decimal('2.00'))
+                    self.assertEqual(charge.excl_tax, Decimal('0.00'))
+                    self.assertEqual(charge.incl_tax, Decimal('0.00'))
                     self.assertEqual(charge.tax, Decimal('0.00'))
                     self.assertFalse(methods[0].is_discounted)
 
@@ -35,7 +35,7 @@ class DeliveryTests(SimpleTestCase):
         self.assertEqual(Repository().get_shipping_methods(Mock(),
             shipping_addr=SimpleNamespace(country_id='GB')), ())
 
-    def test_basket_estimate_without_address_is_two_jod(self):
+    def test_basket_estimate_without_address_is_free(self):
         basket = SimpleNamespace(currency='JOD')
         method = Repository().get_default_shipping_method(basket)
-        self.assertEqual(method.calculate(basket).incl_tax, Decimal('2.00'))
+        self.assertEqual(method.calculate(basket).incl_tax, Decimal('0.00'))

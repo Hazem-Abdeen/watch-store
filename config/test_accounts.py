@@ -97,7 +97,7 @@ class CustomerAccountTests(TestCase):
         order = Order.objects.get()
         self.assertIsNone(order.user_id)
         self.assertEqual(order.guest_email, 'guest@example.test')
-        self.assertEqual(order.total_incl_tax, Decimal('127.50'))
+        self.assertEqual(order.total_incl_tax, Decimal('125.50'))
         self.assertEqual(User.objects.count(), before)
         self.assertFalse(UserAddress.objects.exists())
         basket.refresh_from_db()

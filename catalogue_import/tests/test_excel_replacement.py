@@ -240,9 +240,9 @@ class ExcelReplacementTests(TestCase):
             self.assertTemplateUsed(response, 'oscar/checkout/thank_you.html')
         self.assertEqual(Order.objects.count(), 2)
         for order in Order.objects.all():
-            self.assertEqual(order.shipping_incl_tax, Decimal('2'))
-            self.assertEqual(order.total_incl_tax, Decimal('128'))
-            self.assertEqual(order.sources.get().amount_allocated, Decimal('128'))
+            self.assertEqual(order.shipping_incl_tax, Decimal('0'))
+            self.assertEqual(order.total_incl_tax, Decimal('126'))
+            self.assertEqual(order.sources.get().amount_allocated, Decimal('126'))
             self.assertEqual(order.sources.get().amount_debited, 0)
             line = order.lines.get()
             self.assertEqual(line.num_allocated, 0)

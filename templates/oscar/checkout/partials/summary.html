@@ -12,7 +12,7 @@
         {% endif %}
     </ul>
     {% if order %}
-        {% include 'oscar/order/partials/basket_totals.html' %}
+        {% include 'oscar/checkout/partials/order_totals.html' %}
     {% else %}
         {% include 'oscar/checkout/partials/summary_totals.html' %}
     {% endif %}

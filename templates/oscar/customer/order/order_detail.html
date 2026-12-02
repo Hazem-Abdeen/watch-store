@@ -1,5 +1,5 @@
 {% extends "oscar/customer/baseaccountpage.html" %}
-{% load currency_filters %}
+{% load currency_filters storefront_tags %}
 {% load storefront_display_tags %}
 {% load i18n %}
 {% load reviews_tags %}
@@ -110,12 +110,12 @@
                     {% endfor %}
                     <tr>
                         <th colspan="3">{% trans "Shipping total (inc. discounts)" %}</th>
-                        <td>{{ order.shipping_incl_tax|currency:order.currency }}</td>
+                        <td>{{ order.shipping_incl_tax|delivery_price:order.currency }}</td>
                     </tr>
                 {% else %}
                     <tr>
                         <th colspan="3">{% trans "Shipping total" %}</th>
-                        <td>{{ order.shipping_incl_tax|currency:order.currency }}</td>
+                        <td>{{ order.shipping_incl_tax|delivery_price:order.currency }}</td>
                     </tr>
                 {% endif %}
             {% endblock %}

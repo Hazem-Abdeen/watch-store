@@ -15,6 +15,11 @@ register = template.Library()
 
 
 @register.filter
+def delivery_price(amount, currency_code):
+    return _('Free Delivery') if amount == 0 else currency(amount, currency_code)
+
+
+@register.filter
 def card_currency(value, currency_code):
     """Compact JOD label only; Oscar still supplies the amount and currency."""
     if currency_code != 'JOD':

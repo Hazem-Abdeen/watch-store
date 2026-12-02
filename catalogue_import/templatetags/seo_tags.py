@@ -12,8 +12,21 @@ from catalogue_import.templatetags.storefront_tags import customer_partner_sku
 from catalogue_import.visibility import storefront_images
 from config.partner.pricing import sale_presentation
 from config.seo import PRIVATE_ROOTS, PUBLIC_ORIGIN, indexable_flatpage, tracking_parameter
+from config.shipping.methods import Delivery
 
 register = template.Library()
+
+
+def valid_gtin(upc):
+    if not upc or len(upc) not in (8, 12, 13, 14) or not upc.isascii() or not upc.isdigit():
+        return False
+    # GTIN-12 has an implicit leading zero in its GS1 prefix. GTIN-14
+    # starts with a packaging indicator before the underlying prefix.
+    prefix = upc.zfill(14)[1:] if len(upc) != 8 else upc
+    if len(set(upc)) == 1 or prefix.startswith(('02', '04', '2', '05', '98', '99')):
+        return False
+    # Counting from the check digit, GS1 alternates weights of 1 and 3.
+    return sum(int(digit) * (1 if i % 2 == 0 else 3) for i, digit in enumerate(reversed(upc))) % 10 == 0
 
 
 def product_offer(request, product, purchase, url):
@@ -33,6 +46,19 @@ def product_offer(request, product, purchase, url):
         '@type': 'Offer', 'url': url, 'availability': f'https://schema.org/{status}',
         'priceCurrency': price.currency,
         'price': str(price.incl_tax if price.is_tax_known else price.excl_tax),
+        'shippingDetails': {
+            '@type': 'OfferShippingDetails',
+            'shippingDestination': {'@type': 'DefinedRegion', 'addressCountry': 'JO'},
+            'shippingRate': {'@type': 'MonetaryAmount', 'value': str(Delivery.charge_incl_tax), 'currency': price.currency},
+            'deliveryTime': {
+                '@type': 'ShippingDeliveryTime',
+                'description': 'Estimated delivery within 1–2 business days.',
+            },
+        },
+        'hasMerchantReturnPolicy': {
+            '@type': 'MerchantReturnPolicy', 'applicableCountry': 'JO',
+            'returnPolicyCategory': 'https://schema.org/MerchantReturnNotPermitted',
+        },
     }
     sale = sale_presentation(request, product, purchase)
     if sale:
@@ -53,6 +79,8 @@ def product_schema(request, product, url, details):
     if image:
         schema['image'] = urljoin(PUBLIC_ORIGIN, image.original.url)
     if not product.is_parent:
+        if valid_gtin(product.upc):
+            schema[f'gtin{len(product.upc)}'] = product.upc
         purchase = purchase_info_for_product(request, product)
         sku = customer_partner_sku(purchase.stockrecord)
         if sku:

@@ -1,5 +1,5 @@
 {% extends "oscar/layout.html" %}
-{% load currency_filters %}
+{% load currency_filters storefront_tags %}
 {% load i18n %}
 {% load reviews_tags %}
 {% load storefront_display_tags %}
@@ -109,7 +109,7 @@
         </tr>
         <tr>
             <th>{% trans 'Shipping charge (inc. tax)' %}</th>
-            <td>{{ order.shipping_incl_tax|currency:order.currency }}</td>
+            <td>{{ order.shipping_incl_tax|delivery_price:order.currency }}</td>
         </tr>
         <tr>
             <th>{% trans 'Order total' %}</th>

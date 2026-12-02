@@ -199,10 +199,10 @@ class SalePricingTests(ImageFixtureMedia, TestCase):
         }, follow=True)
         self.assertTemplateUsed(response, 'oscar/checkout/thank_you.html')
         order = get_model('order', 'Order').objects.get()
-        self.assertEqual(order.total_incl_tax, expected + Decimal('2.00'))
-        self.assertEqual(order.shipping_incl_tax, Decimal('2.00'))
+        self.assertEqual(order.total_incl_tax, expected)
+        self.assertEqual(order.shipping_incl_tax, Decimal('0.00'))
         self.assertEqual(order.lines.get().unit_price_incl_tax, Decimal('95'))
-        self.assertEqual(order.sources.get().amount_allocated, expected + Decimal('2.00'))
+        self.assertEqual(order.sources.get().amount_allocated, expected)
         if offer:
             self.assertEqual(order.discounts.get().amount, Decimal('9.50'))
         else:

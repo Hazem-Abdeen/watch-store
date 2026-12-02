@@ -1,5 +1,5 @@
 {% extends 'oscar/checkout/layout.html' %}
-{% load currency_filters %}
+{% load currency_filters i18n %}
 {% block title %}Order {{ order.number }}: confirmation | {{ block.super }}{% endblock %}
 {% block checkout_title %}Thank you for your order{% endblock %}
 {% block checkout_nav %}{% include 'oscar/checkout/nav.html' with step=5 %}{% endblock %}
@@ -11,7 +11,7 @@
     <p>{{ order.shipping_address.phone_number }}</p>
     {% if order.shipping_address.notes %}<p>{{ order.shipping_address.notes|linebreaksbr }}</p>{% endif %}{% endif %}
     <p>{{ order.guest_email|default:order.email }}</p>
-    <p>{{ order.shipping_method }} · {{ order.shipping_incl_tax|floatformat:"2u" }} {{ order.currency }}</p>
+    <p>{% if order.shipping_incl_tax == 0 %}{% trans 'Free Delivery' %}{% else %}{{ order.shipping_method }} · {{ order.shipping_incl_tax|floatformat:"2u" }} {{ order.currency }}{% endif %}</p>
     <p>Delivery within 1–2 business days</p>
 </section>
 <section class="cod-section">

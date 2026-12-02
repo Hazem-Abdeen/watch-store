@@ -1,4 +1,4 @@
-{% load currency_filters %}{% autoescape off %}Order #{{ notification.number }}
+{% load currency_filters storefront_tags %}{% autoescape off %}Order #{{ notification.number }}
 Order date: {{ notification.date|date:"j F Y, H:i T" }}
 
 ORDER SUMMARY
@@ -8,7 +8,7 @@ Quantity: {{ line.quantity }} | Unit price: {{ line.unit_price|currency:notifica
 {% endfor %}
 Subtotal: {{ notification.subtotal|currency:notification.currency }}
 {% for discount in notification.discounts %}Discount: {{ discount.label }}{% if discount.voucher %} ({{ discount.voucher }}){% endif %}: -{{ discount.amount|currency:notification.currency }}
-{% endfor %}Shipping{% if notification.shipping_discounts %} (before discount){% endif %}: {{ notification.shipping|currency:notification.currency }}
+{% endfor %}Shipping{% if notification.shipping_discounts %} (before discount){% endif %}: {{ notification.shipping|delivery_price:notification.currency }}
 {% for discount in notification.shipping_discounts %}Shipping discount: {{ discount.label }}{% if discount.voucher %} ({{ discount.voucher }}){% endif %}: -{{ discount.amount|currency:notification.currency }}
 {% endfor %}{% for charge in notification.surcharges %}{{ charge.name }}: {{ charge.amount|currency:notification.currency }}
 {% endfor %}Final total: {{ notification.total|currency:notification.currency }}

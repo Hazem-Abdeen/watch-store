@@ -1,5 +1,5 @@
 {% extends 'oscar/checkout/layout.html' %}
-{% load i18n currency_filters static %}
+{% load i18n currency_filters storefront_tags static %}
 {% block title %}Checkout | {{ block.super }}{% endblock %}
 {% block checkout_class %}abdeen-checkout--cod{% endblock %}
 {% block checkout_header %}
@@ -48,12 +48,12 @@
         <input type="hidden" name="method_code" value="{{ method.code }}">
         <div class="cod-selected">
             <div><strong>{{ method.name }}</strong><p>{{ method.description }}</p></div>
-            <strong class="cod-selected-price">{{ charge.incl_tax|floatformat:"2u" }} {{ basket.currency }}</strong>
+            <strong class="cod-selected-price">{{ charge.incl_tax|delivery_price:basket.currency }}</strong>
         </div>
         {% else %}
         <label class="cod-option" for="shipping-{{ forloop.counter }}">
             <input id="shipping-{{ forloop.counter }}" type="radio" name="method_code" value="{{ method.code }}"{% if form.method_code.value == method.code %} checked{% endif %} required>
-            <span>{{ method.name }}</span><strong>{{ charge.incl_tax|currency:basket.currency }}</strong>
+            <span>{{ method.name }}</span><strong>{{ charge.incl_tax|delivery_price:basket.currency }}</strong>
         </label>
         {% endif %}
         {% empty %}<p class="error-block" role="alert">Delivery is currently unavailable for this address. Please check your delivery details.</p>{% endfor %}

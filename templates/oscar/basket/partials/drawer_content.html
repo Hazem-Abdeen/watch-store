@@ -55,7 +55,7 @@
     <footer class="abdeen-cart-footer">
         {% for discount in basket.offer_discounts %}<p class="abdeen-cart-discount">{{ discount.name }} <span>−{{ discount.discount|currency:basket.currency }}</span></p>{% endfor %}
         {% for discount in basket.grouped_voucher_discounts %}<p class="abdeen-cart-discount">{{ discount.voucher.name }} <span>−{{ discount.discount|currency:basket.currency }}</span></p>{% endfor %}
-        <p class="abdeen-cart-shipping">{% trans 'Shipping and any applicable taxes are confirmed at checkout.' %}</p>
+        <p class="abdeen-cart-shipping">{% trans 'Free Delivery. Any applicable taxes are confirmed at checkout.' %}</p>
         <a class="abdeen-cart-checkout" href="{% url 'checkout:index' %}">
             <span>{% trans 'Checkout' %}</span><span aria-hidden="true">·</span>
             <span>{% if basket.is_tax_known %}{{ basket.total_incl_tax|currency:basket.currency }}{% else %}{{ basket.total_excl_tax|currency:basket.currency }}{% endif %}</span>

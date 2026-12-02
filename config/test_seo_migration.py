@@ -21,6 +21,7 @@ from catalogue_import.catalogue import SOURCE
 from catalogue_import.legacy import product_indexes, resolve_products
 from catalogue_import.models import CatalogueSource, ExcelCatalogueEntry
 from config.seo import PUBLIC_HOST, PUBLIC_ORIGIN
+from config.shipping.methods import Delivery
 
 Category = get_model('catalogue', 'Category')
 Product = get_model('catalogue', 'Product')
@@ -314,6 +315,39 @@ class SEOMigrationTests(TestCase):
                 self.assertEqual(offer['availability'], 'https://schema.org/' + expected)
                 self.assertEqual((offer['price'], offer['priceCurrency']), ('125.50', 'JOD'))
                 self.assertNotIn('priceSpecification', offer)
+
+    def test_offer_includes_jordan_shipping_and_standard_return_policy(self):
+        offer = self.rendered_product()['offers']
+        shipping = offer['shippingDetails']
+        self.assertEqual(shipping['@type'], 'OfferShippingDetails')
+        self.assertEqual(shipping['shippingDestination'], {'@type': 'DefinedRegion', 'addressCountry': 'JO'})
+        self.assertEqual(shipping['shippingRate'], {'@type': 'MonetaryAmount', 'value': '0.00', 'currency': 'JOD'})
+        self.assertEqual(shipping['deliveryTime'], {
+            '@type': 'ShippingDeliveryTime', 'description': 'Estimated delivery within 1–2 business days.',
+        })
+        self.assertEqual(offer['hasMerchantReturnPolicy'], {
+            '@type': 'MerchantReturnPolicy', 'applicableCountry': 'JO',
+            'returnPolicyCategory': 'https://schema.org/MerchantReturnNotPermitted',
+        })
+
+    def test_shipping_markup_follows_checkout_rate(self):
+        with patch.object(Delivery, 'charge_incl_tax', 5):
+            rate = self.rendered_product()['offers']['shippingDetails']['shippingRate']
+        self.assertEqual(rate['value'], '5')
+
+    def test_gtin_uses_only_the_products_valid_barcode_and_preserves_leading_zeros(self):
+        self.watch.stockrecords.update(partner_sku='036000291452')
+        valid = {'96385074': 'gtin8', '036000291452': 'gtin12',
+                 '4006381333931': 'gtin13', '10012345000017': 'gtin14'}
+        invalid = (None, 'wc-abdeen-1020', '12345', '0000000000000', '4006381333932',
+                   '４００６３８１３３３９３１', '0201234567899', '9901234567899', '10412345678900')
+        for barcode, field in [*valid.items(), *dict.fromkeys(invalid).items()]:
+            with self.subTest(barcode=barcode):
+                Product.objects.filter(pk=self.watch.pk).update(upc=barcode)
+                schema = self.rendered_product()
+                gtins = {key: value for key, value in schema.items() if key.startswith('gtin')}
+                self.assertEqual(gtins, {field: barcode} if field else {})
+                self.assertEqual(schema['sku'], '036000291452')
 
     def test_product_without_stockrecord_has_no_offer_or_supplier_sku(self):
         watch = self.make_watch('Watch without supplier', 'NO-SUPPLIER')

@@ -2,6 +2,6 @@
 {% purchase_info_for_product request product as session %}
 {% if session.price.exists %}
     <p class="price_color abdeen-detail-price">{% include 'oscar/partials/products/price.html' with purchase=session %}</p>
-    {% if detail_summary %}<p class="abdeen-detail-shipping">{% trans 'Shipping calculated at checkout.' %}</p>{% endif %}
+    {% if detail_summary %}<p class="abdeen-detail-shipping">{% trans 'Free Delivery' %}</p>{% endif %}
 {% endif %}
 <p class="{{ session.availability.code }} availability">{% if detail_summary and session.availability.is_available_to_buy and not session.stockrecord.availability_only %}{% trans 'In stock, ready to ship' %}{% else %}{{ session.availability|storefront_availability }}{% endif %}</p>

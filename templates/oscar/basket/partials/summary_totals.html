@@ -2,3 +2,9 @@
 {% load i18n %}
 
 {% block basket_header %}<tr><th colspan="2"><h3>{% trans 'Subtotal' %}</h3></th></tr>{% endblock %}
+
+{% block shipping_totals %}
+    {% if shipping_charge.excl_tax == 0 and not shipping_method.is_discounted %}
+        <tr><th>{% trans 'Shipping' %}</th><td class="text-right">{% trans 'Free Delivery' %}</td></tr>
+    {% else %}{{ block.super }}{% endif %}
+{% endblock %}

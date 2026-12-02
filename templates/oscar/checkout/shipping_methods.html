@@ -1,5 +1,5 @@
 {% extends "oscar/checkout/shipping_methods.html" %}
-{% load i18n currency_filters shipping_tags %}
+{% load i18n currency_filters storefront_tags shipping_tags %}
 
 {% block shipping_method %}
 <section class="abdeen-checkout-methods" aria-labelledby="shipping-method-heading">
@@ -16,7 +16,7 @@
                 <p class="abdeen-checkout-method-discount">{% blocktrans with amount=discount|currency:basket.currency name=method.discount_name %}Includes a discount of {{ amount }} from the {{ name }} offer.{% endblocktrans %}</p>
             {% endif %}
         </div>
-        <p class="abdeen-checkout-method-price">{% shipping_charge method basket as charge %}{% if charge.is_tax_known %}{{ charge.incl_tax|currency:basket.currency }}{% else %}{{ charge.excl_tax|currency:basket.currency }}{% endif %}</p>
+        <p class="abdeen-checkout-method-price">{% shipping_charge method basket as charge %}{% if charge.is_tax_known %}{{ charge.incl_tax|delivery_price:basket.currency }}{% else %}{{ charge.excl_tax|delivery_price:basket.currency }}{% endif %}</p>
         <form method="post" action="{% url 'checkout:shipping-method' %}">
             {% csrf_token %}
             <input type="hidden" name="method_code" value="{{ method.code }}">

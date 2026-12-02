@@ -82,14 +82,14 @@ class BasketPresentationTests(TestCase):
         response = self.client.get(self.url)
         for text in [self.product.title, self.image.original.url, self.stock.partner_sku,
                      str(currency(Decimal('125.50'), 'JOD')), str(currency(Decimal('251.00'), 'JOD')),
-                     'Subtotal', 'Order total', 'Shipping', 'id="basket_formset"',
+                     'Subtotal', 'Order total', 'Free Delivery', 'id="basket_formset"',
                      'name="form-TOTAL_FORMS"', 'name="form-0-quantity"', 'name="form-0-DELETE"',
                      'data-behaviours="remove"', 'href="' + reverse('checkout:index') + '"',
                      'action="' + reverse('basket:vouchers-add') + '"']:
             self.assertContains(response, text)
         self.assertEqual(response.context['basket'].total_excl_tax, Decimal('251.00'))
-        self.assertEqual(response.context['shipping_charge'].excl_tax, Decimal('2.00'))
-        self.assertEqual(response.context['order_total'].excl_tax, Decimal('253.00'))
+        self.assertEqual(response.context['shipping_charge'].excl_tax, Decimal('0.00'))
+        self.assertEqual(response.context['order_total'].excl_tax, Decimal('251.00'))
         self.assertEqual(line.stockrecord, self.stock)
 
     def test_quantity_updates_database_totals_and_ajax_partial(self):
