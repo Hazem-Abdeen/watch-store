@@ -66,3 +66,27 @@ class DashboardProductSearchTests(TestCase):
                 response, products = self.results({'product_id': value})
                 self.assertIn('product_id', response.context['form'].errors)
                 self.assertEqual(products, [])
+
+    def test_numbered_navigation_keeps_search_sort_and_page_size(self):
+        product_model = type(self.watch)
+        product_model.objects.bulk_create([
+            product_model(title=f'Test watch {i:03}', product_class=self.watch.product_class)
+            for i in range(102)
+        ])
+        query = {'title': 'Test watch', 'sort': '-title', 'per_page': '50', 'page': '2'}
+        response = self.client.get(self.url, query)
+        table = response.context['products']
+        self.assertEqual(table.paginator.count, 102)
+        self.assertEqual(table.page.number, 2)
+        self.assertContains(response, 'Test watch 051')
+        self.assertNotContains(response, 'Test watch 052')
+        self.assertContains(response, 'aria-current="page"><span class="page-link">2</span>')
+        for label, page in [('First', 1), ('Previous', 1), ('Next', 3), ('Last', 3), ('3', 3)]:
+            self.assertContains(response, f'href="?title=Test+watch&amp;sort=-title&amp;per_page=50&amp;page={page}">{label}</a>')
+        self.assertContains(response, '<option value="50" selected>50</option>')
+
+    def test_allowed_page_sizes_and_invalid_fallback(self):
+        for size, expected in [(None, 20), ('20', 20), ('50', 50), ('100', 100), ('0', 20), ('999', 20), ('bad', 20)]:
+            with self.subTest(size=size):
+                response = self.client.get(self.url, {'per_page': size} if size else {})
+                self.assertEqual(response.context['products'].paginator.per_page, expected)

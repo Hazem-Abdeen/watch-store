@@ -1,5 +1,16 @@
+from django.urls import path
 from oscar.apps.dashboard.catalogue.apps import CatalogueDashboardConfig as OscarCatalogueDashboardConfig
 
 
 class CatalogueDashboardConfig(OscarCatalogueDashboardConfig):
     name = 'config.dashboard.catalogue'
+
+    def configure_permissions(self):
+        super().configure_permissions()
+        self.permissions_map['catalogue-product-bulk-delete'] = self.permissions_map['catalogue-product-delete']
+
+    def get_urls(self):
+        from .views import ProductBulkDeleteView
+
+        urls = [path('products/bulk-delete/', ProductBulkDeleteView.as_view(), name='catalogue-product-bulk-delete')]
+        return self.post_process_urls(urls) + super().get_urls()

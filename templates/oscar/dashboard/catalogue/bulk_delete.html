@@ -1,0 +1,20 @@
+{% extends 'oscar/dashboard/intermediate_bulk_action.html' %}
+{% load i18n %}
+
+{% block form_content %}
+    {{ form.confirm.errors }}
+    <div class="card card-body">
+        <p>{% blocktrans count count=selection|length %}{{ count }} product selected.{% plural %}{{ count }} products selected.{% endblocktrans %}</p>
+        <ul>
+            {% for pk, product in selection %}
+                <li>{% if product %}{{ product.get_title }}{% else %}{% trans "Unavailable product" %}{% endif %} (#{{ pk }}){% if product.is_parent %} — {% trans "includes its variants" %}{% endif %}</li>
+            {% endfor %}
+        </ul>
+        <p>{% trans "Deletion is permanent. Products linked to orders will be kept." %}</p>
+    </div>
+{% endblock %}
+
+{% block action_buttons %}
+    <button type="submit" name="confirm" value="1" class="btn btn-danger mt-3">{{ action_label }}</button>
+    <a href="{{ cancel_url }}" class="btn btn-secondary mt-3">{% trans "Cancel" %}</a>
+{% endblock %}

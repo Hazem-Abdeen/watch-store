@@ -1,0 +1,20 @@
+{% extends 'oscar/dashboard/catalogue/product_list.html' %}
+{% load i18n %}
+
+{% block product_list %}
+    <form method="get" class="form-inline justify-content-end mt-3">
+        {% for key, values in request.GET.lists %}
+            {% if key != 'page' and key != 'per_page' %}
+                {% for value in values %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}
+            {% endif %}
+        {% endfor %}
+        <label for="product-page-size">{% trans "Products per page" %}</label>
+        <select id="product-page-size" name="per_page" class="custom-select mx-2">
+            {% for size in products.page_sizes %}
+                <option value="{{ size }}"{% if size == products.paginator.per_page %} selected{% endif %}>{{ size }}</option>
+            {% endfor %}
+        </select>
+        <button class="btn btn-secondary" type="submit">{% trans "Apply" %}</button>
+    </form>
+    {{ block.super }}
+{% endblock %}

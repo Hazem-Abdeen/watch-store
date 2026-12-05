@@ -169,7 +169,7 @@ class DashboardProductDeletionTests(ImageFixtureMedia, TestCase):
         nested = Product.objects.create(structure=Product.CHILD, parent=self.product)
         stock = StockRecord.objects.create(product=nested, partner=self.partner, partner_sku='NESTED',
                                            price=Decimal('10'))
-        line = OrderLineFactory(product=nested, stockrecord=stock)
+        line = OrderLineFactory(product=nested, stockrecord=stock, partner_sku=stock.partner_sku)
         self.assertContains(self.submit(parent), 'Review the product family')
         line.refresh_from_db()
         self.assertEqual((line.product, line.stockrecord), (nested, stock))
@@ -238,6 +238,60 @@ class DashboardProductDeletionTests(ImageFixtureMedia, TestCase):
         self.assertTrue(self.product.is_public)
 
 
+    def test_bulk_deletion_confirms_exact_selection_and_reports_partial_success(self):
+        listing = reverse('dashboard:catalogue-product-list')
+        line = OrderLineFactory(product=self.product, stockrecord=self.stock)
+        snapshot = type(line).objects.values().get(pk=line.pk)
+        self.assertContains(self.client.get(listing), 'Delete selected products')
+        response = self.client.post(listing, {
+            'action': 'delete_products', 'selected_product': [self.product.pk, self.other.pk],
+        })
+        confirm_url = response['Location']
+        preview = self.client.get(confirm_url)
+        self.assertContains(preview, '2 products selected.')
+        for product in (self.product, self.other):
+            self.assertContains(preview, product.title)
+        self.assertEqual(self.client.post(confirm_url).status_code, 200)
+        self.other.refresh_from_db()
+        result = self.client.post(confirm_url, {'confirm': '1'}, follow=True)
+        self.assertContains(result, 'Deleted 1 product.')
+        self.assertContains(result, 'linked to an order')
+        self.assertContains(result, self.product.title)
+        self.assertFalse(Product.objects.filter(pk=self.other.pk).exists())
+        self.assertEqual(type(line).objects.values().get(pk=line.pk), snapshot)
+        self.entry.refresh_from_db()
+        self.assertContains(self.client.post(confirm_url, {'confirm': '1'}, follow=True), 'No pending bulk action')
+
+    def test_bulk_delete_rechecks_permissions_at_confirmation(self):
+        user = get_user_model().objects.create_user('cataloguer', is_staff=True)
+        grant(user, 'catalogue.view_product', 'catalogue.delete_product')
+        self.client.force_login(user)
+        listing = reverse('dashboard:catalogue-product-list')
+        url = self.client.post(listing, {'action': 'delete_products', 'selected_product': self.other.pk})['Location']
+        self.assertContains(self.client.get(url), '1 product selected.')
+        user.user_permissions.remove(user.user_permissions.get(codename='delete_product'))
+        grant(user, 'catalogue.change_product')
+        self.assertNotContains(self.client.get(listing), 'Delete selected products')
+        self.assertEqual(self.client.post(url, {'confirm': '1'}).status_code, 403)
+        self.other.refresh_from_db()
+
+    def test_bulk_delete_rechecks_partner_scope_after_selection(self):
+        partner_user = get_user_model().objects.create_user('supplier')
+        grant(partner_user, 'partner.dashboard_access')
+        self.partner.users.add(partner_user)
+        self.client.force_login(partner_user)
+        response = self.client.post(reverse('dashboard:catalogue-product-list'), {
+            'action': 'delete_products', 'select_across': '1',
+        })
+        url = response['Location']
+        self.assertContains(self.client.get(url), '1 product selected.')
+        self.partner.users.remove(partner_user)
+        result = self.client.post(url, {'confirm': '1'}, follow=True)
+        self.assertContains(result, 'no longer available')
+        self.product.refresh_from_db()
+        self.other.refresh_from_db()
+
+
 class ConcurrentProductDeletionTests(TransactionTestCase):
     @skipUnlessDBFeature('has_select_for_update_nowait')
     def test_deletion_during_checkout_leaves_stock_available_to_the_order(self):
@@ -259,7 +313,7 @@ class ConcurrentProductDeletionTests(TransactionTestCase):
             with transaction.atomic():
                 StockRecord.objects.select_for_update().get(pk=stock.pk)
                 self.assertContains(worker.submit(dashboard_delete).result(timeout=5), 'Please try again')
-                line = OrderLineFactory(product=product, stockrecord=stock)
+                line = OrderLineFactory(product=product, stockrecord=stock, partner_sku=stock.partner_sku)
         self.assertContains(self.client.post(url), 'linked to an order')
         line.refresh_from_db()
         self.assertEqual((line.product, line.stockrecord), (product, stock))

@@ -1,0 +1,34 @@
+{% extends 'oscar/dashboard/table.html' %}
+{% load i18n django_tables2 %}
+
+{% block pagination %}
+{% if table.paginator.num_pages > 1 %}
+<nav aria-label="{% trans 'Product pages' %}">
+    <ul class="pagination justify-content-center flex-wrap">
+        {% if table.page.has_previous %}
+            <li class="page-item"><a class="page-link" href="{% querystring 'page'=1 %}">{% trans "First" %}</a></li>
+            <li class="page-item"><a class="page-link" href="{% querystring 'page'=table.page.previous_page_number %}">{% trans "Previous" %}</a></li>
+        {% else %}
+            <li class="page-item disabled"><span class="page-link">{% trans "First" %}</span></li>
+            <li class="page-item disabled"><span class="page-link">{% trans "Previous" %}</span></li>
+        {% endif %}
+        {% for number in table.page|table_page_range:table.paginator %}
+            {% if number == table.page.number %}
+                <li class="page-item active" aria-current="page"><span class="page-link">{{ number }}</span></li>
+            {% elif number == "..." %}
+                <li class="page-item disabled"><span class="page-link">&hellip;</span></li>
+            {% else %}
+                <li class="page-item"><a class="page-link" href="{% querystring 'page'=number %}">{{ number }}</a></li>
+            {% endif %}
+        {% endfor %}
+        {% if table.page.has_next %}
+            <li class="page-item"><a class="page-link" href="{% querystring 'page'=table.page.next_page_number %}">{% trans "Next" %}</a></li>
+            <li class="page-item"><a class="page-link" href="{% querystring 'page'=table.paginator.num_pages %}">{% trans "Last" %}</a></li>
+        {% else %}
+            <li class="page-item disabled"><span class="page-link">{% trans "Next" %}</span></li>
+            <li class="page-item disabled"><span class="page-link">{% trans "Last" %}</span></li>
+        {% endif %}
+    </ul>
+</nav>
+{% endif %}
+{% endblock %}
