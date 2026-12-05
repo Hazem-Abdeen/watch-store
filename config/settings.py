@@ -87,6 +87,7 @@ INSTALLED_APPS = [
 SITE_ID = 1
 
 OSCAR_SHOP_NAME = 'Abdeen Watches'
+OSCAR_THUMBNAILER = 'config.catalogue.thumbnails.CatalogueThumbnailer'
 OSCAR_HOMEPAGE = '/'
 OSCAR_DASHBOARD_NAVIGATION = [*OSCAR_DASHBOARD_NAVIGATION, {
     'label': 'Homepage',

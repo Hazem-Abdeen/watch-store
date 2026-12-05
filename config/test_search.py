@@ -217,6 +217,50 @@ class IndexedCatalogueTests(ImageFixtureMedia, TestCase):
         self.assertEqual(self.result_ids(self.client.get(reverse('catalogue:index'), {'q': 'Hidden'})), [])
         self.assertEqual(self.result_ids(self.client.get(reverse('catalogue:index'), {'q': 'Private-to-listings'})), [])
 
+    def test_live_search_partial_terms_match_the_full_catalogue(self):
+        model = get_model('catalogue', 'ProductAttribute').objects.create(
+            product_class=self.accessory.product_class, name='Model reference',
+            code='model_reference', type='text',
+        )
+        get_model('catalogue', 'ProductAttributeValue').objects.create(
+            product=self.accessory, attribute=model, value_text='GL.84-AX 71',
+        )
+        self.accessory.stockrecords.update(partner_sku='BR-9876-A')
+        self.child.stockrecords.update(partner_sku='VRT-382')
+        call_command('update_index', 'catalogue.Product', verbosity=0, stdout=StringIO())
+        for query, product in [('edl', self.products[0]), ('laro edl', self.products[0]),
+                               ('84ax7', self.accessory), ('r-987', self.accessory),
+                               ('rt38', self.parent)]:
+            with self.subTest(query=query):
+                response = self.client.get(reverse('product-suggestions'), {'q': query})
+                self.assertContains(response, product.get_absolute_url())
+                suggestions = {int(hit.pk) for hit in response.context['matches']}
+                results = self.all_page_ids(reverse('catalogue:index'), {'q': query})
+                self.assertTrue(suggestions.issubset(results))
+        self.assertNotContains(response, self.child.title)
+        sale = self.client.get(reverse('product-suggestions'), {'q': '84AX'})
+        self.assertContains(sale, '<s class="abdeen-price-regular">250 JOD</s>', html=True)
+        self.assertContains(sale, '<strong class="abdeen-price-current">12.5 JOD</strong>', html=True)
+        self.assertContains(sale, '/cache/')
+        self.assertNotContains(sale, 'src="' + self.image.original.url + '"')
+        # Display the live price even if the stock record changed after indexing.
+        self.accessory.stockrecords.update(price=Decimal('250'))
+        regular = self.client.get(reverse('product-suggestions'), {'q': '84AX'})
+        self.assertContains(regular, '250 JOD')
+        self.assertNotContains(regular, '<s ')
+
+    def test_live_search_bounds_and_current_visibility(self):
+        url = reverse('product-suggestions')
+        for q in ['', ' a ', '  ', '??', 'a' * 256]:
+            self.assertNotContains(self.client.get(url, {'q': q}), 'role="option"')
+        self.assertContains(self.client.get(url, {'q': 'st'}), 'role="option"', count=6)
+        # Stale index entries must disappear as soon as publication or images change.
+        Product.objects.filter(pk=self.products[0].pk).update(is_public=False)
+        self.products[1].images.update(original='images/watch-placeholder.svg')
+        self.assertNotContains(self.client.get(url, {'q': 'eedl'}), 'role="option"')
+        self.assertNotContains(self.client.get(url, {'q': 'Hidd'}), 'role="option"')
+        self.assertEqual(self.client.post(url, {'q': 'studio'}).status_code, 405)
+
     def test_sorting_and_field_facets_use_the_real_index(self):
         response = self.client.get(reverse('catalogue:index'), {'sort_by': 'price-desc'})
         ids = self.result_ids(response)

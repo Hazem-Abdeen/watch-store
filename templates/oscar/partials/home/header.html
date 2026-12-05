@@ -24,6 +24,7 @@
             {% include "oscar/partials/home/brand_navigation.html" with placement="desktop" %}
         </nav>
         <div class="abdeen-header-actions">
+            {% include "oscar/partials/search/panel.html" %}
             <a href="{% if user.is_authenticated %}{% url 'customer:summary' %}{% else %}{% url 'customer:login' %}{% endif %}" class="abdeen-icon-button abdeen-account-link" aria-label="{% if user.is_authenticated %}My account{% else %}Sign in{% endif %}">{% include "oscar/partials/home/icon.html" with name="user" %}</a>
             <a href="{% url 'basket:summary' %}" class="abdeen-icon-button abdeen-bag-link" data-cart-open aria-label="Shopping bag, {{ request.basket.num_items|default:0 }} items">
                 <svg class="abdeen-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">

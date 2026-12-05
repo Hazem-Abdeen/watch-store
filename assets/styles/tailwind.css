@@ -5,6 +5,7 @@
 @import "tailwindcss/utilities.css" prefix(tw) source(none);
 @import "./homepage.css";
 @import "./product-card.css";
+@import "./live-search.css";
 @import "./hero.css";
 @import "./video-hero.css";
 

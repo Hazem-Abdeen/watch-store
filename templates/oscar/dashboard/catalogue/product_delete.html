@@ -1,0 +1,20 @@
+{% extends 'oscar/dashboard/catalogue/product_delete.html' %}
+{% load i18n %}
+
+{% block dashboard_content %}
+    {% if not deletion_blocked %}{{ block.super }}{% endif %}
+    {% if product.is_public and can_unpublish %}
+        <form method="post" class="card card-body bg-light">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="unpublish">
+            <p>{% blocktrans with title=product.get_title %}Unpublish <strong>{{ title }}</strong> to hide it from the storefront and keep its order history and stock records.{% endblocktrans %}</p>
+            {% if product.is_parent %}<p>{% trans "Its variants will also be hidden." %}</p>{% endif %}
+            <div class="form-actions">
+                <button type="submit" class="btn btn-secondary">{% trans "Unpublish" %}</button>
+            </div>
+        </form>
+    {% endif %}
+    {% if deletion_blocked %}
+        <a href="{% url 'dashboard:catalogue-product-list' %}">{% trans "Back to products" %}</a>
+    {% endif %}
+{% endblock %}

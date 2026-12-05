@@ -1,5 +1,4 @@
 from io import BytesIO, StringIO
-from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from PIL import Image
@@ -8,6 +7,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
 from django.test import TestCase, override_settings
 from django.urls import reverse
+from haystack.query import SearchQuerySet
 from oscar.core.loading import get_class, get_model
 
 from catalogue_import.visibility import with_storefront_image
@@ -128,7 +128,7 @@ class ImageVisibilityTests(TestCase):
         self.assertEqual(self.client.get(self.hidden.get_absolute_url()).status_code, 404)
         self.assertNotContains(self.client.get(reverse('search:search')+'?q=needle'), self.hidden.title)
 
-    def dashboard_post(self, product, upload=False, remove=False):
+    def dashboard_post(self, product, upload=False, remove=False, unpublish=False):
         self.client.force_login(self.staff)
         url = reverse('dashboard:catalogue-product', kwargs={'pk':product.pk})
         page = self.client.get(url)
@@ -151,11 +151,20 @@ class ImageVisibilityTests(TestCase):
                     data[f'{fs.prefix}-0-display_order'] = '0'
                 if remove:
                     data[f'{fs.prefix}-0-DELETE'] = 'on'
+        if unpublish:
+            data.pop('is_public')
         with self.captureOnCommitCallbacks(execute=True):
             result = self.client.post(url, data)
         if result.status_code != 302:
             self.fail(str({name: str(result.context[name].errors) + str(result.context[name].non_form_errors())
                            for name in page.context['view'].formsets}))
+
+    def test_unpublishing_in_editor_removes_document_even_without_an_image_save(self):
+        self.assertEqual(SearchQuerySet().filter(django_id=self.hidden.pk).count(), 1)
+        self.dashboard_post(self.hidden, unpublish=True)
+        self.hidden.refresh_from_db()
+        self.assertFalse(self.hidden.is_public)
+        self.assertEqual(SearchQuerySet().filter(django_id=self.hidden.pk).count(), 0)
 
     def test_dashboard_lists_hidden_products_and_first_upload_last_delete_toggle(self):
         self.client.force_login(self.staff)

@@ -70,11 +70,11 @@ if (header) {
         if (event.key === 'Escape') closePanels(true);
     });
     document.addEventListener('click', (event) => {
-        if (!header.contains(event.target)) closePanels();
+        panels.forEach((panel) => { if (!panel.contains(event.target)) panel.open = false; });
     });
     header.addEventListener('focusout', () => {
         requestAnimationFrame(() => {
-            if (!header.contains(document.activeElement)) closePanels();
+            panels.forEach((panel) => { if (!panel.contains(document.activeElement)) panel.open = false; });
         });
     });
     window.matchMedia('(min-width: 1024px)').addEventListener('change', () => closePanels());

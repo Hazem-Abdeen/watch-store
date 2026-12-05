@@ -1,0 +1,26 @@
+<details class="abdeen-search" data-header-panel data-suggestions-url="{% url 'product-suggestions' %}">
+    <summary class="abdeen-icon-button" aria-label="Search products" aria-controls="header-search-panel">
+        {% include "oscar/partials/home/icon.html" with name="search" %}
+    </summary>
+    <section id="header-search-panel" class="abdeen-search-panel" aria-labelledby="header-search-title">
+        <div class="abdeen-search-heading tw:flex tw:items-center tw:justify-between">
+            <h2 id="header-search-title">Search</h2>
+            <button type="button" data-search-close aria-label="Close search" hidden>
+                {% include "oscar/partials/home/icon.html" with name="close" %}
+            </button>
+        </div>
+        <form class="abdeen-search-field" role="search" method="get" action="{% url 'catalogue:index' %}">
+            <button type="submit" aria-label="Submit search">{% include "oscar/partials/home/icon.html" with name="search" %}</button>
+            <input type="search" name="q" aria-label="Search products" placeholder="Search watches..."
+                   autocomplete="off" enterkeyhint="search" maxlength="255" value="{{ request.GET.q }}" required>
+            <button type="button" data-search-clear aria-label="Clear search" hidden>
+                {% include "oscar/partials/home/icon.html" with name="close" %}
+            </button>
+        </form>
+        <p class="abdeen-search-status" role="status"></p>
+        <ul class="abdeen-search-results" id="header-search-results" role="listbox" aria-label="Suggested products" hidden></ul>
+        <a class="abdeen-search-all" href="{% url 'catalogue:index' %}" hidden>
+            View all results {% include "oscar/partials/home/icon.html" with name="arrow" %}
+        </a>
+    </section>
+</details>

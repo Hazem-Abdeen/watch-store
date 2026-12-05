@@ -1,0 +1,86 @@
+.abdeen-search-panel {
+    --panel-gutter: 16px;
+    --search-available-height: 100dvh;
+    position: absolute;
+    inset-block-start: 100%;
+    inset-inline-end: 0;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-height: min(calc(100dvh - 100px), var(--search-available-height));
+    padding: 12px var(--panel-gutter) max(16px, env(safe-area-inset-bottom));
+    overflow: auto;
+    overscroll-behavior: contain;
+    border: 1px solid #e7e5e1;
+    border-inline-width: 0;
+    box-shadow: 0 12px 30px #201b140f, 0 3px 8px #201b140a;
+    background: white;
+    color: #171717;
+}
+.abdeen-search-panel [hidden] { display: none; }
+.abdeen-search-heading h2 {
+    font-family: inherit; font-size: 21px; font-weight: 600; line-height: 1.25;
+    letter-spacing: -.035em;
+}
+.abdeen-search-panel button {
+    display: grid; place-items: center; min-width: 44px; min-height: 44px;
+    padding: 0; border: 0; background: transparent; color: inherit; cursor: pointer;
+}
+.abdeen-search-heading button { margin-inline-end: -12px; color: #635f5a; border-radius: 50%; }
+.abdeen-search-heading .abdeen-icon { width: 18px; height: 18px; }
+.abdeen-search-field {
+    display: flex; align-items: center; flex: none;
+    margin: 6px 0 0; padding-inline: 2px; min-height: 48px;
+    background: #faf9f7; border: 1px solid #dcd9d3; border-radius: 6px;
+}
+.abdeen-search-field:focus-within { border-color: #7c7871; box-shadow: 0 0 0 1px #7c787122; }
+.abdeen-search-field button { color: #625f59; }
+.abdeen-search-field button[type="submit"] .abdeen-icon { width: 18px; height: 18px; }
+.abdeen-search-field input {
+    flex: 1; min-width: 0; height: 46px; padding: 0; border: 0;
+    background: transparent; color: #171717; font-size: 16px;
+}
+.abdeen-search-field input::placeholder { color: #706e69; }
+.abdeen-search-field input::-webkit-search-cancel-button { display: none; }
+.abdeen-search-panel :is(input, button, a):focus-visible { outline-offset: -2px; }
+.abdeen-search-field input:focus-visible { outline: none; }
+.abdeen-search-field [data-search-clear] .abdeen-icon {
+    width: 20px; height: 20px; padding: 3px; border-radius: 50%;
+    background: #eae8e4; stroke-width: 1.8;
+}
+.abdeen-search-status:not(:empty):not(.tw\:sr-only) {
+    padding: 16px 0 6px; font-size: 13px; color: #635e59;
+}
+.abdeen-search-results {
+    min-height: 74px; overflow-y: auto; overscroll-behavior: contain;
+    margin: 12px 0 0; padding: 0; list-style: none;
+}
+.abdeen-search-results li + li { border-top: 1px solid #eeece8; }
+.abdeen-search-option {
+    display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 14px;
+    align-items: center; padding: 10px 6px; overflow-wrap: anywhere;
+}
+.abdeen-search-option[aria-selected="true"] { background: #f5f4f1; }
+.abdeen-search-thumb { overflow: hidden; background: #f6f5f2; border-radius: 4px; }
+.abdeen-search-thumb img { display: block; width: 56px; height: 56px; padding: 4px; object-fit: contain; mix-blend-mode: multiply; }
+.abdeen-search-name { display: block; font-weight: 500; font-size: 14px; line-height: 1.45; letter-spacing: -.012em; }
+.abdeen-search-price { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; margin-top: 4px; font-size: 13px; line-height: 1.4; }
+.abdeen-search-price .abdeen-price-current { font-weight: 600; }
+.abdeen-search-all {
+    flex: none; display: flex; align-items: center; justify-content: center; gap: 8px;
+    min-height: 46px; margin-top: 10px; border-top: 1px solid #e7e5e1;
+    font-size: 13px; font-weight: 600;
+}
+.abdeen-search-all .abdeen-icon { width: 15px; height: 15px; color: #67645f; }
+@media (hover: hover) {
+    .abdeen-search-heading button:hover, .abdeen-search-option:hover, .abdeen-search-all:hover { background: #f5f4f1; }
+    .abdeen-search-field [data-search-clear]:hover .abdeen-icon { background: #d9d6d0; color: #171717; }
+}
+@media (min-width: 1024px) {
+    .abdeen-search-panel {
+        --panel-gutter: 24px;
+        width: 460px; inset-inline-end: max(32px, calc((100% - 1280px) / 2 + 32px));
+        padding-block: 16px 8px; border-inline-width: 1px; border-radius: 0 0 8px 8px;
+    }
+}

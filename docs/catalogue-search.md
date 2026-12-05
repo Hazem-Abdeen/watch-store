@@ -72,17 +72,25 @@ Install dependencies and build the index on a new checkout:
 .venv/bin/python manage.py runserver
 ```
 
-Run `rebuild_index --noinput` again after imports or catalogue edits, including
-stock, price, category assignment, publication, variant, or product deletion
-changes. It rebuilds derived search data; it does not delete database products.
+Run `rebuild_index --noinput` again after imports or changes to stock, prices,
+category assignments or variant membership. Dashboard deletion and publication
+changes refresh the affected Whoosh documents after the database commits.
+Changing a variant this way also refreshes its parent's searchable SKUs.
 An already-running development server must reload the changed settings.
 
-Indexing is explicitly manual via `BaseSignalProcessor`. Oscar's inherited
+The project uses `BaseSignalProcessor` with targeted updates. Oscar's inherited
 `RealtimeSignalProcessor` only updates a product on its save/delete signals;
 related stock/category writes and bulk updates can otherwise leave a partially
 updated index. A full rebuild captures the completed dataset consistently.
 Displayed prices and availability always come from the current request strategy;
-search matching, ordering and facets reflect the most recent index rebuild.
+search matching, ordering and facets use the indexed values.
+
+The header and full catalogue share a Whoosh field for partial product names,
+brand names, model references and customer-facing SKUs. Run
+`manage.py update_index catalogue.Product` once on an existing index to populate
+this field. Model punctuation is optional when searching. Visible variants can
+match their parent by reference or SKU. The header fetches up to six matches
+and renders thumbnails and prices through Oscar for the current request.
 
 Whoosh supports the field facets used here but not query-facet counts. Oscar
 already omits its price-range buckets for Whoosh. Haystack emits the corresponding

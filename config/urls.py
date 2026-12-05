@@ -22,6 +22,7 @@ from django.contrib.sitemaps.views import sitemap
 from django.urls import include, path
 from .homepage import HomepageView
 from .cart import CartDrawerView
+from .search.suggestions import product_suggestions
 from . import legacy_urls
 from .seo import StorefrontSitemap, robots_txt
 
@@ -31,6 +32,7 @@ urlpatterns = [
     path('admin/', admin.site.urls),
     path('', HomepageView.as_view(), name='home'),
     path('basket/drawer/', CartDrawerView.as_view(), name='cart-drawer'),
+    path('search/suggestions/', product_suggestions, name='product-suggestions'),
     path('', include(apps.get_app_config('oscar').urls[0])),
     *legacy_urls.urlpatterns,
 ]
