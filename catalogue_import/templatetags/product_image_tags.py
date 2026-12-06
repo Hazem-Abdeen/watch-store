@@ -12,6 +12,12 @@ register = template.Library()
 # always come from the encoded image (including small or very tall originals).
 PROFILES = {
     'card': ((256, 384, 640, 960), '(max-width: 767px) 48vw, (max-width: 1199px) 32vw, 384px'),
+    'home-card': ((192, 256, 384, 640, 960),
+                  '(max-width: 299px) calc(100vw - 32px), (max-width: 639px) calc(50vw - 22px), '
+                  '(max-width: 767px) calc(50vw - 36px), (max-width: 1023px) calc(33.333vw - 32px), '
+                  '(max-width: 1279px) calc(25vw - 37px), 283px'),
+    'home-category': ((192, 256, 384, 640, 960),
+                      '(max-width: 639px) calc(66vw - 21px), (max-width: 1279px) calc(33vw - 25px), 391px'),
     'detail': ((384, 640, 960, 1600), '(max-width: 767px) 94vw, (max-width: 1399px) 52vw, 720px'),
     'gallery': ((96, 192), '80px'),
     'suggestion': ((64, 128), '56px'),
@@ -23,8 +29,11 @@ PROFILES = {
 
 @register.simple_tag
 def product_preview(image, profile):
+    return original_preview(getattr(image, 'original', None), profile)
+
+
+def original_preview(original, profile):
     fallback = {'src': static('abdeen/images/watch-placeholder.svg')}
-    original = getattr(image, 'original', None)
     if not original or PLACEHOLDER.search(original.name):
         return fallback
     try:

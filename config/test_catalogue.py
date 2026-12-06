@@ -15,7 +15,7 @@ from django.urls import resolve, reverse
 from haystack.backends.simple_backend import SimpleSearchBackend
 from oscar.core.loading import get_class, get_model
 from catalogue_import.templatetags.storefront_tags import card_currency as currency
-
+from config.image_test_fixtures import ImageFixtureMedia, add_real_image
 from catalogue_import.templatetags.storefront_tags import catalogue_sorting_available
 
 Product = get_model('catalogue', 'Product')
@@ -29,7 +29,7 @@ BrowseCategoryForm = get_class('search.forms', 'BrowseCategoryForm')
 base_sqs = get_class('search.facets', 'base_sqs')
 
 
-class CataloguePresentationTests(TestCase):
+class CataloguePresentationTests(ImageFixtureMedia, TestCase):
     @classmethod
     def setUpTestData(cls):
         cls.product_class = ProductClass.objects.create(name='Watches', track_stock=True)
@@ -39,7 +39,7 @@ class CataloguePresentationTests(TestCase):
         cls.product = Product.objects.create(title='Real watch with a complete untruncated model title', product_class=cls.product_class)
         cls.product.categories.add(cls.category)
         cls.stock = StockRecord.objects.create(product=cls.product, partner=cls.partner, partner_sku='WATCH-1', price_currency='JOD', price=Decimal('125.50'), num_in_stock=4)
-        ProductImage.objects.create(product=cls.product, original='products/real-watch.jpg')
+        cls.image = add_real_image(cls.product)
 
     def context(self, query='', products=None, page=1):
         request = RequestFactory().get('/catalogue/' + query)
@@ -71,7 +71,8 @@ class CataloguePresentationTests(TestCase):
         self.assertInHTML('<p class="abdeen-result-count tw:tabular-nums"><strong>1</strong> product</p>', html)
         self.assertIn(self.product.get_title(), html)
         self.assertIn(self.product.get_absolute_url(), html)
-        self.assertIn('/media/products/real-watch.jpg', html)
+        self.assertIn(self.image.original.url, html)
+        self.assertNotIn('src="/static/abdeen/images/watch-placeholder.svg"', html)
         self.assertIn(str(currency(Decimal('125.50'), 'JOD')), html)
         self.assertNotIn('>Sold out<', html)
         self.assertNotIn(reverse('basket:add', kwargs={'pk': self.product.pk}), html)

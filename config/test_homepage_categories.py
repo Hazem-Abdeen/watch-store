@@ -30,7 +30,7 @@ class HomepageCategoryPresentationTests(TestCase):
             heading = f"{category.name}'s Watches"
             self.assertIn(f'id="category-title-{category.pk}">{heading}</h3>', card)
             self.assertEqual(' '.join(strip_tags(card).split()), f'{heading} Explore Collection')
-            photo, = re.findall(r'<img src="(/store-media/images/[^"]+)"', card)
+            photo, = re.findall(r'<img src="(/store-media/[^"]+)"', card)
             photos.add(photo)
             self.assertEqual(self.client.get(category.get_absolute_url()).status_code, 200)
         self.assertEqual(len(photos), 2)

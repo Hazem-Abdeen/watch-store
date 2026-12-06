@@ -5,6 +5,7 @@ from django.http import Http404, JsonResponse
 from django.template.loader import render_to_string
 from django.views.generic import TemplateView
 from oscar.core.loading import get_model
+from homepage.images import poster_preview
 from homepage.models import HomeHeroSlide, HomeHeroVideo
 from homepage.brands import BRANDS_ROOT_SLUG
 from catalogue_import.visibility import with_storefront_image
@@ -127,6 +128,8 @@ class HomepageView(TemplateView):
                 product.homepage_filter_tokens = ' '.join(tokens)
 
         videos = list(HomeHeroVideo.objects.filter(is_active=True).exclude(desktop_video='', bundled_video=False))
+        for video in videos:
+            video.preview = poster_preview(video)
         context['hero_videos'] = videos
         context['video_hero'] = bool(videos)
         if not context['video_hero']:

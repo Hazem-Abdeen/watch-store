@@ -66,7 +66,7 @@ class Revision:
             return {}
 
 
-def _preview_pixels(image: Image.Image) -> tuple[Image.Image, bytes]:
+def preview_pixels(image: Image.Image, max_edge=WIDTHS[-1]) -> tuple[Image.Image, bytes]:
     # Convert palette transparency before Lanczos resampling. Palette and bilevel
     # images would otherwise be reduced with nearest-neighbour sampling.
     transparency = image.info.get('transparency')
@@ -88,7 +88,8 @@ def _preview_pixels(image: Image.Image) -> tuple[Image.Image, bytes]:
         image.info.pop('transparency', None)
     elif image.mode in ('P', 'PA', '1') or transparency is not None:
         image = image.convert('RGBA' if image.has_transparency_data else 'RGB')
-    image.thumbnail((WIDTHS[-1], WIDTHS[-1]), Image.Resampling.LANCZOS)
+    if max_edge:
+        image.thumbnail((max_edge, max_edge), Image.Resampling.LANCZOS)
     ImageOps.exif_transpose(image, in_place=True)
     profile = image.info.get('icc_profile')
     if profile and image.mode not in ('RGB', 'RGBA'):
@@ -129,7 +130,7 @@ def optimize(original, *, dry_run=False):
             staged = Path(stack.enter_context(TemporaryDirectory(dir=revision.folder.parent)))
         with Image.open(revision.source, formats=FORMATS) as source:
             check_bounds(revision.original_bytes, source)
-            preview, profile = _preview_pixels(source)
+            preview, profile = preview_pixels(source)
             sizes = _encode_variants(preview, profile, staged)
         if Revision.for_field(original) != revision:
             raise ValueError('Original changed during optimization. Retry.')

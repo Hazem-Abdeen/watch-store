@@ -1,11 +1,20 @@
 from django import forms
 from django.forms import modelformset_factory
 
+from .images import schedule_uploads
 from .models import BrandPresentation, HomeHeroSlide, HomeHeroVideo
 from .validators import MAX_HERO_VIDEO_BYTES
 
 
-class HeroSlideForm(forms.ModelForm):
+class HomeImageForm(forms.ModelForm):
+    def save(self, commit=True):
+        instance = super().save(commit=commit)
+        if commit:
+            schedule_uploads(self, instance)
+        return instance
+
+
+class HeroSlideForm(HomeImageForm):
     class Meta:
         model = HomeHeroSlide
         fields = ['desktop_image', 'mobile_image', 'image_alt', 'title', 'subtitle',
@@ -21,14 +30,14 @@ HeroSlideOrderFormSet = modelformset_factory(
 )
 
 
-class BrandLogoForm(forms.ModelForm):
+class BrandLogoForm(HomeImageForm):
     class Meta:
         model = BrandPresentation
         fields = ['logo', 'is_active']
         widgets = {'logo': forms.ClearableFileInput(attrs={'accept': '.png,.webp,.svg'})}
 
 
-class HeroVideoForm(forms.ModelForm):
+class HeroVideoForm(HomeImageForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields['desktop_video'].required = not (self.instance.desktop_video or self.instance.bundled_video)

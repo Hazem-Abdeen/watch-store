@@ -14,6 +14,7 @@ var/whoosh_index/
 # Frontend dependencies and compiled Tailwind output
 node_modules/
 static/abdeen/css/tailwind.css
+static/abdeen/css/home.min.css
 
 # Environment
 .env

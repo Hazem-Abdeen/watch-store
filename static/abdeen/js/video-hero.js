@@ -14,6 +14,17 @@
     let stillRequested = false;
     video.disablePictureInPicture = true;
 
+    function recoverPoster() {
+        const fallback = clips[current].fallback;
+        if (fallback && poster.getAttribute("src") !== fallback) {
+            film.querySelector("picture source").removeAttribute("srcset");
+            poster.removeAttribute("srcset");
+            poster.src = fallback;
+        }
+    }
+    poster.addEventListener("error", recoverPoster);
+    if (poster.complete && !poster.naturalWidth) recoverPoster();
+
     const dots = film.querySelector('.abdeen-film-dots');
     if (clips.length > 1) {
         clips.forEach((clip, index) => {
@@ -62,8 +73,13 @@
         const source = phone.matches && clip.mobileSrc && !failed.has(clip.mobileSrc)
             ? clip.mobileSrc : clip.filmSrc;
         const playback = ++attempt;
-        poster.src = clip.poster;
-        video.poster = clip.poster;
+        if (poster.getAttribute('src') !== clip.poster || poster.srcset !== (clip.srcset || '')) {
+            film.querySelector('picture source').srcset = clip.portrait || clip.srcset || clip.poster;
+            poster.dataset.homeOriginal = clip.original || "";
+            poster.srcset = clip.srcset || '';
+            poster.src = clip.poster;
+        }
+        video.classList.remove('is-playing');
         video.hidden = false;
         video.src = source;
         video.play().catch(error => {
@@ -86,7 +102,7 @@
     }
 
     function skipFailed() {
-        if (video.hidden) return;
+        if (!video.hasAttribute('src')) return;
         const src = video.getAttribute('src');
         failed.add(src);
         if (src === clips[current].mobileSrc && !failed.has(clips[current].filmSrc)) {
@@ -107,6 +123,7 @@
 
     video.addEventListener('ended', advance);
     video.addEventListener('playing', () => {
+        video.classList.add('is-playing');
         sound.hidden = false;
         still.hidden = false;
     });
@@ -124,6 +141,10 @@
         showPoster();
         film.querySelector('.abdeen-film-cta')?.focus();
     });
-    motion.addEventListener('change', applyMotionPreference);
-    applyMotionPreference();
+    // Let the selected poster decode and reach the screen before autoplay
+    // claims bandwidth. A broken poster must still allow video playback.
+    poster.decode().catch(() => {}).then(() => requestAnimationFrame(() => requestAnimationFrame(() => {
+        motion.addEventListener('change', applyMotionPreference);
+        applyMotionPreference();
+    })));
 })();

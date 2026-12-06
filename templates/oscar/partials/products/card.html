@@ -10,7 +10,7 @@
                 <span class="abdeen-product-badge">{% if badge == 'New Arrival' %}{% trans 'New' %}{% else %}{{ badge }}{% endif %}</span>
             {% endif %}
             {% with image=product.primary_image %}
-                <img {% preview_attrs image 'card' %}
+                <img {% if home_card %}{% preview_attrs image 'home-card' %}{% else %}{% preview_attrs image 'card' %}{% endif %}
                      alt="{% if image.is_missing %}{% trans 'Image coming soon for' %} {{ product.get_title }}{% else %}{{ image.caption|default:product.get_title }}{% endif %}" width="800" height="800" loading="{% if catalogue_browse and forloop.first %}eager{% else %}lazy{% endif %}"{% if catalogue_browse and forloop.first %} fetchpriority="high"{% endif %}
                      data-image-fallback="{% static 'abdeen/images/watch-placeholder.svg' %}">
             {% endwith %}

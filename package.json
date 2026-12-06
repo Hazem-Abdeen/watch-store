@@ -2,8 +2,8 @@
   "name": "abdeen-watches-templates",
   "private": true,
   "scripts": {
-    "dev:css": "tailwindcss -i ./assets/styles/tailwind.css -o ./static/abdeen/css/tailwind.css --watch",
-    "build:css": "tailwindcss -i ./assets/styles/tailwind.css -o ./static/abdeen/css/tailwind.css --minify"
+    "dev:css": "tailwindcss -i ./assets/styles/home-entry.css -o ./static/abdeen/css/home.min.css --watch=always & home_watcher=$!; trap 'kill \"$home_watcher\" 2>/dev/null || true' EXIT; tailwindcss -i ./assets/styles/tailwind.css -o ./static/abdeen/css/tailwind.css --watch",
+    "build:css": "tailwindcss -i ./assets/styles/tailwind.css -o ./static/abdeen/css/tailwind.css --minify && tailwindcss -i ./assets/styles/home-entry.css -o ./static/abdeen/css/home.min.css --minify"
   },
   "devDependencies": {
     "@tailwindcss/cli": "^4.3.0",

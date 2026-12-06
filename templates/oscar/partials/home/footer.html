@@ -1,4 +1,4 @@
-{% load static category_tags storefront_display_tags %}
+{% load home_images category_tags storefront_display_tags %}
 {% if catalogue_browse %}
     {% category_tree depth=1 as homepage_categories %}
 {% endif %}
@@ -7,7 +7,7 @@
         <div class="abdeen-footer-grid">
             <div class="abdeen-footer-about">
                 <a class="abdeen-logo" href="{% url 'home' %}" aria-label="Abdeen Watches home">
-                    <img src="{% static 'abdeen/images/black.png' %}" alt="Abdeen Watches" width="1773" height="885" loading="lazy">
+                    {% home_static "black" as logo %}<img {% responsive_attrs logo "200px" %} alt="Abdeen Watches" width="1773" height="885" loading="lazy">
                 </a>
                 <p>For the everyday moments.<br>For the milestones that matter.<br>Find your timepiece at Abdeen Watches.</p>
                 <span class="abdeen-footer-signature"><span class="abdeen-dot"></span>Time, beautifully considered.</span>

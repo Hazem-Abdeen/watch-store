@@ -138,7 +138,7 @@ class StorefrontMessageIntegrationTests(TestCase):
         for name in ('home', 'basket:summary', 'customer:login', 'catalogue:index'):
             with self.subTest(name=name):
                 response = self.client.get(reverse(name))
-                self.assertContains(response, 'abdeen/css/messages.css')
+                self.assertContains(response, 'abdeen/css/home.min.css' if name == 'home' else 'abdeen/css/messages.css')
                 self.assertContains(response, 'abdeen/js/messages.js')
                 self.assertContains(response, 'id="messages"')
         response = self.client.get(reverse('dashboard:login'))

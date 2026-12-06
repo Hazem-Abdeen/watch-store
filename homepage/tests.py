@@ -362,7 +362,7 @@ class HeroVideoDashboardTests(HeroTestCase):
         self.assertRedirects(self.client.post(edit, {'title': 'Original', 'display_order': 3, 'is_active': 'on'}),
                              self.list_url)
         self.assertEqual(self.client.get('/').context['hero_videos'], [clip, self.original])
-        self.assertContains(self.client.get('/'), f'href="{clip.poster.url}" fetchpriority="high"')
+        self.assertContains(self.client.get('/'), f'src="{clip.poster.url}"')
         self.client.post(edit, {'title': 'Original', 'display_order': 3})
         self.assertContains(self.client.get('/'), 'muted loop playsinline')
 

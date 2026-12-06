@@ -156,7 +156,7 @@ class BrandNavigationTests(BrandCatalogueFixtures, TestCase):
         self.assertContains(response, 'data-brands-menu', count=2)
         self.assertContains(response, '>Shop</a>', count=2)
         self.assertContains(response, '>Home</a>', count=2)
-        self.assertContains(response, '/static/abdeen/css/brands-navigation.css')
+        self.assertContains(response, '/static/abdeen/css/home.min.css')
         self.assertContains(response, f'href="{reverse("catalogue:index")}"')
 
 

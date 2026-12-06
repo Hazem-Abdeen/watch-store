@@ -7,6 +7,16 @@ const origin = process.env.CATALOGUE_ORIGIN || 'http://127.0.0.1:8000';
     const browser = await chromium.launch({executablePath: process.env.CHROME_PATH || '/usr/bin/google-chrome'});
     try {
         const page = await browser.newPage();
+        await page.addInitScript(() => {
+            const play = HTMLMediaElement.prototype.play;
+            HTMLMediaElement.prototype.play = function (...args) {
+                const poster = this.closest('.abdeen-film')?.querySelector('img');
+                if (poster && window.firstPosterReady === undefined) {
+                    window.firstPosterReady = poster.complete && poster.naturalWidth > 0;
+                }
+                return play.apply(this, args);
+            };
+        });
         const errors = [];
         page.on('pageerror', error => errors.push(error.message));
         page.on('console', message => {
@@ -19,6 +29,7 @@ const origin = process.env.CATALOGUE_ORIGIN || 'http://127.0.0.1:8000';
             await page.setViewportSize({width, height});
             await page.goto(origin);
             await sound.waitFor();
+            assert.ok(await page.evaluate(() => window.firstPosterReady));
             const layout = await page.evaluate(() => {
                 const rect = selector => document.querySelector(selector).getBoundingClientRect();
                 const video = document.querySelector('.abdeen-film video');

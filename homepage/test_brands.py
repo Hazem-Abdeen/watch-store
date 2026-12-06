@@ -98,14 +98,14 @@ class BrandLogoTests(TestCase):
         self.assertEqual(self.brand.image.name, 'categories/editorial.jpg')
         self.assertNotIn('categories/editorial.jpg', self.section())
 
-    def test_brand_order_limit_and_direct_children_are_preserved(self):
+    def test_every_direct_brand_remains_in_catalogue_order(self):
         for index in range(10):
             self.root.add_child(name=f'Brand {index}')
         child = self.brand.add_child(name='Not a direct brand')
         BrandPresentation.objects.create(category=child, logo=logo_upload())
         expected = list(Category.objects.for_menu().filter(
             path__startswith=self.root.path, depth=2,
-        ).order_by('path')[:8])
+        ).order_by('path'))
         self.assertEqual(self.client.get('/').context['homepage_brands'], expected)
         self.assertNotIn('Not a direct brand', self.section())
 

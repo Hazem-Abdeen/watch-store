@@ -1,3 +1,4 @@
+{% load home_images %}
 {% if hero_slides %}
 <section id="hero" class="campaign-hero" data-hero-carousel aria-label="Featured campaigns" aria-roledescription="carousel">
     <div class="campaign-hero-slides" id="hero-slides" data-hero-slides aria-live="off">
@@ -5,8 +6,8 @@
         <div class="campaign-hero-slide" data-hero-slide role="group" aria-roledescription="slide" aria-label="{{ forloop.counter }} of {{ hero_slides|length }}"{% if not forloop.first %} hidden{% endif %}>
             {% if slide.destination_url %}<a class="campaign-hero-link" href="{{ slide.destination_url }}" aria-label="{{ slide.title|default:slide.image_alt|default:slide.button_label|default:"View campaign" }}" draggable="false"></a>{% endif %}
             <picture>
-                {% if slide.mobile_image %}<source media="(max-width: 767px)" srcset="{{ slide.mobile_image.url }}">{% endif %}
-                <img src="{{ slide.desktop_image.url }}" alt="{{ slide.image_alt }}"{% if forloop.first %} fetchpriority="high"{% else %} loading="lazy"{% endif %} decoding="async" draggable="false">
+                {% if slide.mobile_image %}{% home_preview slide.mobile_image "slide" as mobile %}<source media="(max-width: 767px)" srcset="{{ mobile.srcset|default:mobile.src }}">{% endif %}
+                {% home_preview slide.desktop_image "slide" as desktop %}<img {% responsive_attrs desktop "100vw" %} alt="{{ slide.image_alt }}"{% if forloop.first %} fetchpriority="high"{% else %} loading="lazy"{% endif %} decoding="async" draggable="false">
             </picture>
             {% if slide.title or slide.subtitle or slide.has_button %}
             <div class="campaign-hero-copy">

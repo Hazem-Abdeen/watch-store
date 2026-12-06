@@ -1,4 +1,4 @@
-{% load static %}
+{% load home_images %}
 <section id="offers" class="abdeen-editorial abdeen-stores" aria-labelledby="stores-heading">
     <div class="abdeen-shell abdeen-stores-layout">
         <div class="abdeen-stores-copy">
@@ -10,10 +10,10 @@
         </div>
         <div class="abdeen-stores-images">
             <figure class="abdeen-stores-storefront">
-                <img src="{% static 'abdeen/images/home/abdeen-storefront.png' %}" alt="Abdeen Watches storefront with illuminated signage and watch displays" width="1448" height="1086" loading="lazy" decoding="async">
+                {% home_static "storefront" as photo %}<img {% responsive_attrs photo "auto, (max-width: 767px) calc(100vw - 32px), (max-width: 1279px) 50vw, 640px" %} alt="Abdeen Watches storefront with illuminated signage and watch displays" width="1448" height="1086" loading="lazy" decoding="async">
             </figure>
             <figure class="abdeen-stores-showroom">
-                <img src="{% static 'abdeen/images/home/abdeen-showroom.png' %}" alt="Inside Abdeen Watches, glass watch counters and collections line the showroom" width="1448" height="1086" loading="lazy" decoding="async">
+                {% home_static "showroom" as photo %}<img {% responsive_attrs photo "auto, (max-width: 767px) calc(100vw - 32px), (max-width: 1279px) 50vw, 640px" %} alt="Inside Abdeen Watches, glass watch counters and collections line the showroom" width="1448" height="1086" loading="lazy" decoding="async">
             </figure>
         </div>
     </div>

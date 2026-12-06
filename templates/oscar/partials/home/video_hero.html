@@ -1,9 +1,13 @@
+{% load home_images %}
 <section id="hero" class="abdeen-film" aria-labelledby="film-heading">
-    <img class="abdeen-film-media" src="{{ hero_videos.0.poster_url }}" alt="" fetchpriority="high" width="1600" height="900">
+    <picture>
+        <source media="(max-width: 767px) and (orientation: portrait)" sizes="100svh" srcset="{{ hero_videos.0.preview.portrait|default:hero_videos.0.preview.srcset|default:hero_videos.0.preview.src }}">
+        <img class="abdeen-film-media" {% responsive_attrs hero_videos.0.preview "100vw" %} alt="" fetchpriority="high" width="1600" height="900">
+    </picture>
     {% for clip in hero_videos %}
-        <span hidden data-film-src="{{ clip.desktop_url }}" data-title="{{ clip.title }}"{% if clip.mobile_video %} data-mobile-src="{{ clip.mobile_video.url }}"{% endif %} data-poster="{{ clip.poster_url }}"></span>
+        <span hidden data-film-src="{{ clip.desktop_url }}" data-title="{{ clip.title }}"{% if clip.mobile_video %} data-mobile-src="{{ clip.mobile_video.url }}"{% endif %} data-poster="{{ clip.preview.src }}" data-original="{{ clip.preview.original }}" data-fallback="{{ clip.preview.fallback }}" data-srcset="{{ clip.preview.srcset }}" data-portrait="{{ clip.preview.portrait }}"></span>
     {% endfor %}
-    <video class="abdeen-film-media" poster="{{ hero_videos.0.poster_url }}"
+    <video class="abdeen-film-media"
            muted{% if hero_videos|length == 1 %} loop{% endif %} playsinline preload="none" aria-hidden="true" tabindex="-1" hidden></video>
     <h1 id="film-heading" class="sr-only">Abdeen Watches — Discover your next timepiece</h1>
     <button class="abdeen-film-still sr-only sr-only-focusable" type="button" hidden>Show still image</button>

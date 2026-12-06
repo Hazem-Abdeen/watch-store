@@ -99,6 +99,10 @@ def production_path(name, default):
     return path
 
 
+STORAGES = {
+    'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
+    'staticfiles': {'BACKEND': 'django.contrib.staticfiles.storage.ManifestStaticFilesStorage'},
+}
 STATIC_URL = '/static/'
 MEDIA_URL = '/media/'
 STATIC_ROOT = production_path('DJANGO_STATIC_ROOT', BASE_DIR / 'var/production/static')  # noqa: F405

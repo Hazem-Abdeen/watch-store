@@ -1,11 +1,13 @@
-{% load static brand_navigation %}
+{% load home_images brand_navigation %}
+{% home_static "white" as day_logo %}
+{% header_logo_sizes compact_home_header as logo_sizes %}
 {% brand_navigation as brand_menu %}
 <header class="abdeen-chrome abdeen-header{% if compact_home_header %} abdeen-header-compact{% endif %}{% if video_hero %} abdeen-film-header is-over-film{% endif %}" data-home-header>
     <div class="abdeen-shell abdeen-nav-row">
         <a class="abdeen-logo" href="{% url 'home' %}" aria-label="Abdeen Watches home">
-            {% if video_hero %}<img class="abdeen-film-logo" src="{% static 'abdeen/images/black.png' %}" alt="" width="1774" height="887">{% endif %}
+            {% if video_hero %}{% home_static "black" as film_logo %}<img class="abdeen-film-logo" {% responsive_attrs film_logo logo_sizes %} fetchpriority="high" alt="" width="1774" height="887">{% endif %}
             {# The supplied white-background version contains dark lettering. #}
-            <img src="{% static 'abdeen/images/white.png' %}" alt="Abdeen Watches" width="1773" height="885">
+            <img {% responsive_attrs day_logo logo_sizes %}{% if video_hero %} fetchpriority="low"{% endif %} alt="Abdeen Watches" width="1773" height="885">
         </a>
         <details class="abdeen-mobile-menu" data-header-panel>
             <summary class="abdeen-icon-button" aria-label="Main menu">

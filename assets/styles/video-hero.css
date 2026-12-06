@@ -12,6 +12,8 @@
     .abdeen-film { height: 100svh; }
 }
 .abdeen-film-media { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: var(--film-position); }
+/* Keep the poster above a buffering player until its first frame is ready. */
+.abdeen-film video:not(.is-playing) { z-index: -1; }
 .abdeen-film::after {
     content: ""; position: absolute; inset: 0; pointer-events: none;
     background: linear-gradient(to bottom, #0008, transparent 18%, transparent 82%, #0006);
