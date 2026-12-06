@@ -245,3 +245,7 @@ DEFAULT_FROM_EMAIL = 'Abdeen Watches <orders@localhost>'
 SERVER_EMAIL = 'server@localhost'
 OSCAR_FROM_EMAIL = DEFAULT_FROM_EMAIL
 ABDEEN_ORDER_NOTIFICATION_EMAILS = []
+
+# Full-resolution originals live alongside a separately versioned preview cache.
+PRODUCT_IMAGE_MAX_BYTES = 32 * 1024 * 1024
+PRODUCT_IMAGE_MAX_PIXELS = 24_000_000

@@ -1,10 +1,20 @@
 {% extends "oscar/catalogue/partials/product.html" %}
-{% load storefront_display_tags %}
+{% load storefront_display_tags product_image_tags static %}
 
 {% block product %}
     {% if catalogue_browse %}
         {% include "oscar/partials/products/card.html" with home_card=False badge="" %}
     {% else %}{{ block.super }}{% endif %}
+{% endblock %}
+
+{% block product_image %}
+    <div class="image_container w-100">
+        <a href="{{ product.get_absolute_url }}">
+            <img {% preview_attrs product.primary_image 'card' %} alt="{{ product.get_title }}"
+                 class="img-thumbnail w-auto mx-auto my-0" style="max-height: 155px" loading="lazy"
+                 data-image-fallback="{% static 'abdeen/images/watch-placeholder.svg' %}">
+        </a>
+    </div>
 {% endblock %}
 
 {% block product_review %}{% iffeature "reviews" %}{{ block.super }}{% endiffeature %}{% endblock %}

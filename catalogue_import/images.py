@@ -7,6 +7,8 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 from PIL import Image
 
+from config.catalogue.product_images import EXTENSIONS
+
 from .sql_dump import ImportDataError
 
 
@@ -60,7 +62,7 @@ def download_image(url):
         with Image.open(BytesIO(content)) as image:
             if image.width * image.height > 20_000_000:
                 raise ImportDataError('Image exceeds the 20 megapixel limit.')
-            extension = {'JPEG': 'jpg', 'PNG': 'png', 'WEBP': 'webp', 'GIF': 'gif'}.get(image.format)
+            extension = EXTENSIONS.get(image.format)
             if extension is None:
                 raise ImportDataError('Unsupported raster image format.')
             image.verify()

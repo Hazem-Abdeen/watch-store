@@ -45,15 +45,27 @@ document.querySelectorAll("[data-detail-gallery]").forEach((gallery) => {
     const status = gallery.querySelector("[data-gallery-status]");
     const fallback = image.dataset.detailFallback;
     const useFallback = () => {
+        image.removeAttribute('srcset');
         if (image.getAttribute("src") === fallback) return;
-        image.src = fallback;
-        fullSize.href = fallback;
+        if (image.src !== fullSize.href) {
+            image.src = fullSize.href;
+        } else {
+            image.src = fallback;
+            fullSize.href = fallback;
+        }
     };
     image.addEventListener("error", useFallback);
     if (image.complete && !image.naturalWidth) useFallback();
 
     const select = (thumbnail) => {
-        image.src = thumbnail.href;
+        if (thumbnail.dataset.gallerySrcset) {
+            image.sizes = thumbnail.dataset.gallerySizes;
+            image.srcset = thumbnail.dataset.gallerySrcset;
+        } else {
+            image.removeAttribute('srcset');
+            image.removeAttribute('sizes');
+        }
+        image.src = thumbnail.dataset.gallerySrc;
         image.alt = thumbnail.dataset.galleryAlt;
         fullSize.href = thumbnail.href;
         thumbnails.forEach((item) => {

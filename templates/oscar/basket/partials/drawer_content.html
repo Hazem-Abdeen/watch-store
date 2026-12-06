@@ -1,4 +1,4 @@
-{% load static i18n currency_filters storefront_tags %}
+{% load product_image_tags static i18n currency_filters storefront_tags %}
 <div class="abdeen-cart-content" data-cart-content data-count="{{ basket.num_items }}" data-title="{% blocktrans count counter=basket.num_items %}{{ counter }} item{% plural %}{{ counter }} items{% endblocktrans %}" data-label="{% blocktrans count counter=basket.num_items %}Shopping bag, {{ counter }} item{% plural %}Shopping bag, {{ counter }} items{% endblocktrans %}">
     <div class="abdeen-cart-scroll">
         {% for warning in basket_warnings %}<p class="abdeen-cart-notice" role="status">{{ warning|stock_safe_message }}</p>{% endfor %}
@@ -15,7 +15,7 @@
             <article class="abdeen-cart-line" data-cart-line="{{ line.pk }}"{% if remaining != None %} data-limit-product="{{ product.pk }}"{% endif %}>
                 <input type="hidden" name="{{ form.id.html_name }}" value="{{ form.id.value }}">
                 <a class="abdeen-cart-image" href="{{ product.get_absolute_url }}" tabindex="-1" aria-hidden="true">
-                    {% with image=product.primary_image %}<img src="{% if image.original and not image.is_missing %}{{ image.original.url }}{% else %}{% static 'abdeen/images/watch-placeholder.svg' %}{% endif %}" alt="" width="100" height="120" data-cart-image-fallback="{% static 'abdeen/images/watch-placeholder.svg' %}">{% endwith %}
+                    {% with image=product.primary_image %}<img {% preview_attrs image 'drawer' %} alt="" width="100" height="120" data-cart-image-fallback="{% static 'abdeen/images/watch-placeholder.svg' %}">{% endwith %}
                 </a>
                 <div class="abdeen-cart-product">
                     {% product_card_brand product as brand %}

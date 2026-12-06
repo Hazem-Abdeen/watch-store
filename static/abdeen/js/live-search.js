@@ -99,6 +99,7 @@ document.querySelectorAll('[data-suggestions-url]').forEach((panel) => {
     list.addEventListener('error', (event) => {
         const image = event.target;
         if (image.dataset?.imageFallback) {
+            image.removeAttribute('srcset');
             image.src = image.dataset.imageFallback;
             delete image.dataset.imageFallback;
         }

@@ -9,6 +9,7 @@ from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 from oscar.core.loading import get_class, get_model
+from config.catalogue.product_images import optimize
 from .image_test_fixtures import ImageFixtureMedia, add_real_image
 
 Basket = get_model('basket', 'Basket')
@@ -89,8 +90,13 @@ class CODCheckoutTests(ImageFixtureMedia, TestCase):
     def test_guest_product_basket_checkout_confirmation(self):
         before = get_user_model().objects.count()
         basket = self.add()
+        image = self.product.primary_image()
+        optimize(image.original)
         self.assertContains(self.client.get(reverse('basket:summary')), self.product.title)
         response = self.client.get(reverse('checkout:index'))
+        for page in (response, self.client.get(reverse('cart-drawer'))):
+            self.assertContains(page, '.webp 10w"')
+            self.assertNotContains(page, f'src="{image.original.url}"')
         for text in ['Contact', 'Delivery', 'Shipping method', 'Cash on Delivery (COD)', 'PLACE ORDER',
                      '1–2 business days', 'Subtotal', self.product.title, 'Free Delivery']:
             self.assertContains(response, text)

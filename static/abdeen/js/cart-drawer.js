@@ -72,6 +72,7 @@ document.addEventListener('invalid', validatePurchaseInput, true);
         });
         body.querySelectorAll('[data-cart-image-fallback]').forEach((image) => {
             const fallback = () => {
+                image.removeAttribute('srcset');
                 if (image.getAttribute('src') !== image.dataset.cartImageFallback) image.src = image.dataset.cartImageFallback;
             };
             image.addEventListener('error', fallback, {once: true});

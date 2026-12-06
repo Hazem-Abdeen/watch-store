@@ -17,6 +17,8 @@ from haystack.query import SearchQuerySet
 from oscar.core.loading import get_class, get_model
 from oscar.apps.search.views.base import BaseSearchView
 from catalogue_import.templatetags.storefront_tags import card_currency as currency
+from config.catalogue.product_images import optimize
+from catalogue_import.templatetags.product_image_tags import product_preview
 from config.image_test_fixtures import ImageFixtureMedia, add_real_image
 
 Product = get_model('catalogue', 'Product')
@@ -70,6 +72,7 @@ class IndexedCatalogueTests(ImageFixtureMedia, TestCase):
         cls.hidden = Product.objects.create(title='Hidden watch', is_public=False, product_class=watches)
         stock(cls.hidden, '999')
         cls.image = add_real_image(cls.products[0])
+        optimize(cls.image.original)
         ProductImage.objects.bulk_create(
             ProductImage(product=product, original=cls.image.original.name)
             for product in [*cls.products[1:], cls.accessory, cls.parent, cls.child, cls.hidden]
@@ -276,7 +279,8 @@ class IndexedCatalogueTests(ImageFixtureMedia, TestCase):
     def test_result_cards_keep_oscar_prices_availability_images_and_links(self):
         response = self.client.get(reverse('catalogue:index'), {'q': 'Needle'})
         self.assertContains(response, self.products[0].get_absolute_url())
-        self.assertContains(response, self.image.original.url)
+        self.assertContains(response, product_preview(self.image, 'card')['src'])
+        self.assertNotContains(response, 'src="' + self.image.original.url + '"')
         self.assertContains(response, str(currency(Decimal('30'), 'JOD')))
         self.assertNotContains(response, '>Sold out<')
         response = self.client.get(reverse('catalogue:index'), {'q': '"Studio watch 24"'})

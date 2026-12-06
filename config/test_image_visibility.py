@@ -171,6 +171,7 @@ class ImageVisibilityTests(TestCase):
         page = self.client.get(reverse('dashboard:catalogue-product-list'))
         self.assertContains(page, self.hidden.title)
         self.dashboard_post(self.hidden, upload=True)
+        self.assertContains(self.client.get(self.hidden.get_absolute_url()), '.webp')
         self.assertEqual(self.client.get(self.hidden.get_absolute_url()).status_code, 200)
         self.assertFalse(self.hidden.stockrecords.get().is_available)
         self.dashboard_post(self.hidden, remove=True)

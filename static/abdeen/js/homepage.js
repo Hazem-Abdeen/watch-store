@@ -6,6 +6,7 @@ document.querySelectorAll("[data-image-fallback]").forEach((image) => {
         const fallback = image.dataset.imageFallback;
         if (!fallback) return;
         delete image.dataset.imageFallback;
+        image.removeAttribute('srcset');
         image.src = fallback;
         image.alt = "Image coming soon";
     };

@@ -1,13 +1,12 @@
-{% load i18n static image_tags purchase_info_tags %}
+{% load i18n static product_image_tags purchase_info_tags %}
 {% static 'abdeen/images/watch-placeholder.svg' as fallback %}
 {% for match in matches %}
     {% with product=match.object %}
         <li role="presentation">
             <a class="abdeen-search-option" id="header-product-{{ product.pk }}" role="option" aria-selected="false" tabindex="-1" href="{{ product.get_absolute_url }}">
                 {% with image=product.primary_image %}
-                    {% if image.original and not image.is_missing %}{% oscar_thumbnail image.original "112x112" upscale=False as thumb %}{% endif %}
                     <span class="abdeen-search-thumb">
-                        <img src="{{ thumb.url|default:fallback }}" data-image-fallback="{{ fallback }}" width="56" height="56" alt="">
+                        <img {% preview_attrs image 'suggestion' %} data-image-fallback="{{ fallback }}" width="56" height="56" alt="">
                     </span>
                 {% endwith %}
                 <span class="tw:min-w-0">

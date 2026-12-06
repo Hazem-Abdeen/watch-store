@@ -1,7 +1,7 @@
-{% load static i18n currency_filters %}
+{% load product_image_tags static i18n currency_filters %}
 <li class="abdeen-checkout-line">
     {% with image=line.product.primary_image %}
-        <img class="abdeen-checkout-line-image" src="{% if image.original and not image.is_missing %}{{ image.original.url }}{% else %}{% static 'abdeen/images/watch-placeholder.svg' %}{% endif %}"
+        <img class="abdeen-checkout-line-image" {% preview_attrs image 'checkout' %}
              alt="" width="72" height="72" loading="lazy" data-image-fallback="{% static 'abdeen/images/watch-placeholder.svg' %}">
     {% endwith %}
     <div>

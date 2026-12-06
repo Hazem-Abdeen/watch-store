@@ -76,6 +76,9 @@ fs.mkdirSync(screenshots, {recursive: true});
      await page.keyboard.press('ArrowRight');
      assert.equal(await thumbs.nth(1).getAttribute('aria-current'), 'true');
      assert.equal(await page.locator('[data-gallery-link]').evaluate(el => el.href), await thumbs.nth(1).evaluate(el => el.href));
+     assert.equal(await image.getAttribute('srcset'), await thumbs.nth(1).getAttribute('data-gallery-srcset'));
+     await image.evaluate(el => el.decode());
+     assert.match(await image.evaluate(el => el.currentSrc), /\.webp$/);
      await page.keyboard.press('Home');
     }
     if (name === 'in_stock') {

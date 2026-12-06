@@ -11,6 +11,8 @@ from oscar.core.loading import get_class, get_model
 from oscar.templatetags.currency_filters import currency
 from PIL import Image
 from catalogue_import.models import CatalogueSource
+from config.catalogue.product_images import optimize
+from config.image_test_fixtures import add_real_image
 
 Product = get_model('catalogue', 'Product')
 ProductClass = get_model('catalogue', 'ProductClass')
@@ -131,13 +133,14 @@ class ProductDetailTests(TestCase):
         self.client.post(reverse('basket:add', kwargs={'pk': self.product.pk}), {'quantity': 1})
         self.assertFalse(BasketLine.objects.exists())
 
-    def test_no_stock_or_image_uses_no_fabricated_price_or_image(self):
-        # Don't delete shared fixture image files used by later test methods.
+    def test_missing_file_uses_placeholder_and_imageless_product_is_hidden(self):
         self.product = Product.objects.create(title='Watch without a stock record',
                                               product_class=self.product_class)
+        self.assertEqual(self.client.get(self.product.get_absolute_url()).status_code, 404)
+        ProductImage.objects.create(product=self.product, original='images/missing-detail.jpg')
         response = self.detail()
         self.assertContains(response, 'Unavailable')
-        self.assertContains(response, '/static/abdeen/images/watch-placeholder.svg')
+        self.assertContains(response, 'href="/static/abdeen/images/watch-placeholder.svg"')
         self.assertNotContains(response, 'src=""')
         self.assertNotContains(response, 'data-gallery-thumbnail')
         self.assertNotContains(response, str(currency(Decimal('125.50'), 'JOD')))
@@ -146,6 +149,8 @@ class ProductDetailTests(TestCase):
         parent = Product.objects.create(title='Watch family', structure=Product.PARENT, product_class=self.product_class)
         child = Product.objects.create(title='Silver option', structure=Product.CHILD, parent=parent)
         private = Product.objects.create(title='Hidden option', structure=Product.CHILD, parent=parent, is_public=False)
+        for product in (parent, child, private):
+            add_real_image(product)
         for variant in [child, private]:
             StockRecord.objects.create(product=variant, partner=self.partner, partner_sku=f'VAR-{variant.pk}',
                                        price_currency='JOD', price=Decimal('210'), num_in_stock=2)
@@ -260,11 +265,14 @@ class ProductDetailTests(TestCase):
 
     def test_recently_viewed_uses_shared_card_and_real_history(self):
         other = Product.objects.create(title='Another watch', product_class=self.product_class)
+        image = add_real_image(other)
+        optimize(image.original)
         self.detail(other)
         response = self.detail()
         self.assertContains(response, 'abdeen-recently-viewed')
         self.assertContains(response, 'abdeen-product-card', count=1)
         self.assertContains(response, other.get_absolute_url())
+        self.assertContains(response, '.webp 10w"')
         self.assertNotContains(response, 'product_pod')
         self.assertNotContains(response, 'star-rating')
         self.assertContains(response, 'id="add_to_basket_form"', count=1)

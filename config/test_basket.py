@@ -14,6 +14,9 @@ from oscar.core.loading import get_class, get_model
 from oscar.templatetags.currency_filters import currency
 from PIL import Image
 
+from config.catalogue.product_images import optimize
+from catalogue_import.templatetags.product_image_tags import product_preview
+
 Product = get_model('catalogue', 'Product')
 ProductClass = get_model('catalogue', 'ProductClass')
 StockRecord = get_model('partner', 'StockRecord')
@@ -43,6 +46,7 @@ class BasketPresentationTests(TestCase):
         Image.new('RGB', (40, 50), 'white').save(data, format='JPEG')
         self.image = get_model('catalogue', 'ProductImage').objects.create(product=self.product,
             original=SimpleUploadedFile('basket-watch.jpg', data.getvalue(), content_type='image/jpeg'))
+        optimize(self.image.original)
         self.client = Client(enforce_csrf_checks=True)
         self.url = reverse('basket:summary')
         self.client.get(self.url)
@@ -80,7 +84,7 @@ class BasketPresentationTests(TestCase):
     def test_real_lines_images_prices_totals_and_form_contract(self):
         line = self.add(quantity=2)
         response = self.client.get(self.url)
-        for text in [self.product.title, self.image.original.url, self.stock.partner_sku,
+        for text in [self.product.title, product_preview(self.image, 'basket')['src'], self.stock.partner_sku,
                      str(currency(Decimal('125.50'), 'JOD')), str(currency(Decimal('251.00'), 'JOD')),
                      'Subtotal', 'Order total', 'Free Delivery', 'id="basket_formset"',
                      'name="form-TOTAL_FORMS"', 'name="form-0-quantity"', 'name="form-0-DELETE"',
@@ -164,7 +168,7 @@ class BasketPresentationTests(TestCase):
         child.product_options.add(option)
         line = self.add(child, engraving='For Amman')
         response = self.client.get(self.url)
-        for text in ['Silver variant', 'SILVER-002', 'Dial colour', 'Silver', 'Engraving', 'For Amman', self.image.original.url]:
+        for text in ['Silver variant', 'SILVER-002', 'Dial colour', 'Silver', 'Engraving', 'For Amman', product_preview(self.image, 'basket')['src']]:
             self.assertContains(response, text)
         self.update(2)
         self.assertEqual(line.attributes.get(option=option).value, 'For Amman')

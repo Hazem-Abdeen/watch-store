@@ -18,6 +18,7 @@
         content.querySelectorAll('[data-basket-image-fallback]').forEach((image) => {
             const fallback = image.dataset.basketImageFallback;
             const useFallback = () => {
+                image.removeAttribute('srcset');
                 if (image.getAttribute('src') !== fallback) image.src = fallback;
             };
             image.addEventListener('error', useFallback, {once: true});

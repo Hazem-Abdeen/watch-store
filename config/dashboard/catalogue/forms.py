@@ -1,7 +1,10 @@
 from django import forms
+from django.core.files.uploadedfile import UploadedFile
 from django.utils.translation import gettext_lazy as _
+from oscar.apps.dashboard.catalogue.forms import ProductImageForm as OscarProductImageForm
 from oscar.apps.dashboard.catalogue.forms import ProductSearchForm as OscarProductSearchForm
 from oscar.apps.dashboard.catalogue.forms import StockRecordForm as OscarStockRecordForm
+from config.catalogue.product_images import FORMATS, check_bounds
 
 
 class ProductSearchForm(OscarProductSearchForm):
@@ -31,3 +34,29 @@ class StockRecordForm(OscarStockRecordForm):
             'regular_price': 'Optional original price, in the same currency and tax basis as Price. '
                              'Shown crossed out only when higher than Price.',
         }
+
+
+class ProductUploadField(forms.ImageField):
+    def to_python(self, data):
+        if isinstance(data, UploadedFile):
+            try:
+                check_bounds(data.size)
+            except ValueError as exc:
+                raise forms.ValidationError(str(exc)) from exc
+        original = super().to_python(data)
+        if original:
+            # Django's ImageField attaches the verified Pillow header to the upload.
+            image = getattr(original, 'image', None)
+            if image is None or image.format not in FORMATS:
+                raise forms.ValidationError(_('Supported image formats are %(formats)s.'),
+                                            params={'formats': ', '.join(FORMATS)})
+            try:
+                check_bounds(original.size, image)
+            except ValueError as exc:
+                raise forms.ValidationError(str(exc)) from exc
+        return original
+
+
+class ProductImageForm(OscarProductImageForm):
+    class Meta(OscarProductImageForm.Meta):
+        field_classes = {'original': ProductUploadField}

@@ -84,6 +84,7 @@ document.querySelectorAll('[data-carousel]').forEach((carousel) => {
                 const src = image.dataset.imageFallback;
                 if (!src) return;
                 delete image.dataset.imageFallback;
+                image.removeAttribute('srcset');
                 image.src = src;
                 image.alt = 'Image coming soon';
             };

@@ -203,3 +203,5 @@ SQLite database checksum remained identical.
 Reference: Django's [deployment checklist](https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/),
 [proxy/security settings](https://docs.djangoproject.com/en/5.2/ref/settings/#secure-proxy-ssl-header),
 and [PostgreSQL requirements](https://docs.djangoproject.com/en/5.2/ref/databases/#postgresql-notes).
+
+For releases that introduce or rebuild catalogue WebP previews, follow the [product image deployment and backfill commands](product-image-optimization.md).
