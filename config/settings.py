@@ -222,6 +222,7 @@ USE_TZ = True
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/5.2/howto/static-files/
 
+# Initial state for the bundled film when migration 0003 runs. Editors manage playback thereafter.
 HOMEPAGE_HERO_MODE = os.environ.get('HOMEPAGE_HERO_MODE', 'video')
 
 STATIC_URL = '/static/'

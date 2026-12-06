@@ -35,6 +35,21 @@
     display: flex; align-items: center; justify-content: space-between; pointer-events: none;
 }
 .abdeen-film-actions > * { pointer-events: auto; }
+.abdeen-film-dots:not([hidden]) {
+    position: absolute; left: 50%; transform: translateX(-50%);
+    display: flex; max-width: calc(100% - 400px); overflow-x: auto; scrollbar-width: none;
+}
+.abdeen-film-dots button {
+    flex: none; width: 30px; height: 44px; display: grid; place-items: center;
+    border: 0; padding: 0; background: transparent; cursor: pointer;
+}
+.abdeen-film-dots button::before {
+    content: ""; width: 8px; height: 8px; border-radius: 8px;
+    border: 1px solid white; background: rgba(0, 0, 0, .4);
+    box-shadow: 0 0 3px rgba(0, 0, 0, .7);
+}
+.abdeen-film-dots button[aria-current]::before { width: 20px; background: white; }
+.abdeen-film .abdeen-film-dots button:focus-visible { outline-offset: -3px; }
 .abdeen-film-cta, .abdeen-film-sound, .abdeen-film-still {
     color: white; background: rgba(16, 14, 14, .54); border: 1px solid #ffffffa8;
     backdrop-filter: blur(6px); transition: color .2s, background-color .2s;
@@ -60,6 +75,7 @@
 }
 @media (max-width: 639px) {
     .abdeen-film-actions { bottom: calc(76px + env(safe-area-inset-bottom)); }
+    .abdeen-film-dots:not([hidden]) { top: calc(100% + 8px); max-width: calc(100% - 32px); }
 }
 @media (max-width: 767px) {
     .abdeen-film { --film-position: 50% 48%; }

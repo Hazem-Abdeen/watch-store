@@ -1,0 +1,19 @@
+{% extends 'oscar/dashboard/homepage/base.html' %}
+{% load static %}
+{% block headertext %}{% if object %}Edit{% else %}Add{% endif %} hero video{% endblock %}
+{% block dashboard_content %}
+{% if object %}<p>Current main video: <a href="{{ object.desktop_url }}">{{ object.title }}</a></p>{% endif %}
+<form method="post" enctype="multipart/form-data" class="card card-body form-stacked">
+    {% csrf_token %}
+    {% include 'oscar/dashboard/partials/form_fields.html' with form=form %}
+    <div class="form-actions">
+        <button class="btn btn-primary" type="submit">Save video</button>
+        <a href="{% url 'dashboard:hero-slide-list' %}">Cancel</a>
+    </div>
+</form>
+{% endblock %}
+
+{% block extrascripts %}
+    {{ block.super }}
+    <script src="{% static 'abdeen/js/hero-video-upload.js' %}" defer></script>
+{% endblock %}

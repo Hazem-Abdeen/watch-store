@@ -1,5 +1,19 @@
 {% extends 'oscar/dashboard/homepage/base.html' %}
 {% block dashboard_content %}
+<h2>Hero videos</h2>
+<p>Active videos play in order. Turn off all videos to show the image slides.</p>
+<p><a class="btn btn-primary" href="{% url 'dashboard:hero-video-create' %}">Add hero video</a></p>
+{% if videos %}
+<div class="table-responsive"><table class="table table-striped table-bordered">
+    <thead><tr><th>Video</th><th>Order</th><th>Status</th><th>Actions</th></tr></thead>
+    <tbody>{% for video in videos %}
+        <tr><td>{{ video.title }}</td><td>{{ video.display_order }}</td><td>{{ video.is_active|yesno:"Active,Inactive" }}</td>
+            <td><a class="btn btn-secondary" href="{% url 'dashboard:hero-video-update' pk=video.pk %}">Edit<span class="sr-only"> {{ video.title }}</span></a>
+                <a class="btn btn-danger" href="{% url 'dashboard:hero-video-delete' pk=video.pk %}">Delete<span class="sr-only"> {{ video.title }}</span></a></td></tr>
+    {% endfor %}</tbody>
+</table></div>
+{% endif %}
+<h2>Image slides</h2>
 <p><a class="btn btn-primary" href="{% url 'dashboard:hero-slide-create' %}">Add hero slide</a>
 <a class="btn btn-secondary" href="{% url 'home' %}">View homepage</a></p>
 <p>Lower order numbers appear first. Slides with the same number appear in creation order. Only active slides appear on the homepage.</p>

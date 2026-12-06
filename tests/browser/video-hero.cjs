@@ -1,4 +1,4 @@
-// Run against the local storefront with HOMEPAGE_HERO_MODE=video.
+// Run against a local storefront with only the original campaign film active.
 const assert = require('node:assert/strict');
 const { chromium, devices } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const origin = process.env.CATALOGUE_ORIGIN || 'http://127.0.0.1:8000';
@@ -44,6 +44,7 @@ const origin = process.env.CATALOGUE_ORIGIN || 'http://127.0.0.1:8000';
             console.log('PASS', width, height);
         }
         const video = page.locator('.abdeen-film video');
+        assert.ok(await page.locator('.abdeen-film-dots').isHidden());
         const before = await video.evaluate(el => el.currentTime);
         await sound.click();
         await page.waitForFunction(() => !document.querySelector('video').muted);
@@ -59,6 +60,55 @@ const origin = process.env.CATALOGUE_ORIGIN || 'http://127.0.0.1:8000';
         assert.ok(await video.isHidden());
         assert.deepEqual(errors, []);
 
+        // Use two URLs for the real film so this playback check needs no dashboard writes.
+        const playlist = await browser.newPage({viewport: {width: 390, height: 844}});
+        await playlist.route(origin + '/', async route => {
+            const response = await route.fetch();
+            const html = (await response.text()).replace(/(<span hidden data-film-src="([^"]+)"[^>]*><\/span>)/,
+                (_, first, src) => first + `<span hidden data-film-src="${src}?desktop" data-title="Second film" data-mobile-src="${src}?mobile" data-poster="/static/abdeen/videos/hero-poster.webp"></span>`)
+                .replace('muted loop playsinline', 'muted playsinline');
+            await route.fulfill({response, body: html});
+        });
+        const filmRequests = [];
+        playlist.on('request', req => { if (req.url().includes('hero.mp4')) filmRequests.push(req.url()); });
+        await playlist.goto(origin);
+        await playlist.getByRole('button', {name: 'Video sound'}).click();
+        assert.ok(!filmRequests.some(url => url.includes('?mobile') || url.includes('?desktop')));
+        const player = playlist.locator('.abdeen-film video');
+        const dots = playlist.getByRole('group', {name: 'Choose a hero video'});
+        const buttons = dots.getByRole('button');
+        assert.equal(await buttons.count(), 2);
+        for (const width of [1840, 320, 390]) {
+            await playlist.setViewportSize({width, height: 844});
+            const bounds = await dots.boundingBox();
+            assert.ok(Math.abs(bounds.x + bounds.width / 2 - width / 2) <= 1);
+            for (const selector of ['.abdeen-film-cta', '.abdeen-film-sound']) {
+                const other = await playlist.locator(selector).boundingBox();
+                assert.ok(bounds.x >= other.x + other.width || bounds.x + bounds.width <= other.x ||
+                    bounds.y >= other.y + other.height);
+            }
+        }
+        await dots.getByRole('button', {name: 'Play video 2 of 2: Second film'}).click();
+        await playlist.waitForFunction(() => document.querySelector('video').currentSrc.endsWith('?mobile'));
+        assert.equal(await buttons.nth(1).getAttribute('aria-current'), 'true');
+        assert.equal(await player.evaluate(el => el.muted), false);
+        await buttons.first().press('Enter');
+        await playlist.waitForFunction(() => {
+            const el = document.querySelector('video');
+            return el.currentSrc.endsWith('hero.mp4') && el.readyState >= 2 && !el.paused;
+        });
+        assert.equal(await buttons.first().getAttribute('aria-current'), 'true');
+        for (const suffix of ['?mobile', 'hero.mp4']) {
+            await player.evaluate(el => { el.currentTime = el.duration - 0.15; });
+            await playlist.waitForFunction(expected => {
+                const el = document.querySelector('video');
+                return el.currentSrc.endsWith(expected) && el.currentTime > 0 && el.currentTime < 2 && !el.paused;
+            }, suffix);
+            assert.equal(await player.evaluate(el => el.muted), false);
+            assert.equal(await buttons.nth(suffix === '?mobile' ? 1 : 0).getAttribute('aria-current'), 'true');
+        }
+        assert.ok(!filmRequests.some(url => url.endsWith('?desktop')));
+        await playlist.close();
         let downloads = 0;
         page.on('request', req => { if (req.url().includes('/videos/hero.mp4')) downloads++; });
         await page.emulateMedia({reducedMotion:'reduce'});

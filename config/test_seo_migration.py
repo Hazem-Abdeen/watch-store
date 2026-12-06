@@ -355,13 +355,24 @@ class SEOMigrationTests(TestCase):
         self.assertEqual(shipping['@type'], 'OfferShippingDetails')
         self.assertEqual(shipping['shippingDestination'], {'@type': 'DefinedRegion', 'addressCountry': 'JO'})
         self.assertEqual(shipping['shippingRate'], {'@type': 'MonetaryAmount', 'value': '0.00', 'currency': 'JOD'})
-        self.assertEqual(shipping['deliveryTime'], {
-            '@type': 'ShippingDeliveryTime', 'description': 'Estimated delivery within 1–2 business days.',
-        })
         self.assertEqual(offer['hasMerchantReturnPolicy'], {
             '@type': 'MerchantReturnPolicy', 'applicableCountry': 'JO',
             'returnPolicyCategory': 'https://schema.org/MerchantReturnNotPermitted',
         })
+
+    def test_delivery_time_on_existing_and_new_product_offers(self):
+        new_watch = self.make_watch('New arrival', 'NEW-ARRIVAL')
+        Stock.objects.create(product=new_watch, partner=self.partner, partner_sku=new_watch.upc,
+                             price='75.00', price_currency='JOD', num_in_stock=1)
+        for product in (self.watch, new_watch):
+            with self.subTest(product=product.pk):
+                shipping = self.rendered_product(product)['offers']['shippingDetails']
+                self.assertEqual(shipping['deliveryTime'], {
+                    '@type': 'ShippingDeliveryTime',
+                    'description': 'Estimated delivery within 1–2 business days.',
+                    'handlingTime': {'@type': 'QuantitativeValue', 'minValue': 0, 'maxValue': 0, 'unitCode': 'DAY'},
+                    'transitTime': {'@type': 'QuantitativeValue', 'minValue': 1, 'maxValue': 2, 'unitCode': 'DAY'},
+                })
 
     def test_shipping_markup_follows_checkout_rate(self):
         with patch.object(Delivery, 'charge_incl_tax', 5):

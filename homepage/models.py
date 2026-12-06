@@ -1,8 +1,9 @@
 from django.core.exceptions import ValidationError
 from django.core.validators import URLValidator
 from django.db import models
+from django.templatetags.static import static
 
-from .validators import validate_brand_logo
+from .validators import MAX_HERO_VIDEO_MB, validate_brand_logo, validate_hero_video
 
 
 def validate_button_url(value):
@@ -90,3 +91,45 @@ class BrandPresentation(models.Model):
         except (OSError, ValueError):
             pass
         return ''
+
+
+class HomeHeroVideo(models.Model):
+    title = models.CharField(max_length=200)
+    desktop_video = models.FileField(
+        upload_to='homepage/videos/%Y/%m/', blank=True, validators=[validate_hero_video],
+        help_text=f'Plays on desktop and mobile. Upload a web-optimized H.264 MP4 up to {MAX_HERO_VIDEO_MB} MB.',
+    )
+    mobile_video = models.FileField(
+        upload_to='homepage/videos/%Y/%m/', blank=True, validators=[validate_hero_video],
+        help_text=f'Optional H.264 MP4 up to {MAX_HERO_VIDEO_MB} MB. Leave empty to play the main video on phones.',
+    )
+    poster = models.ImageField(upload_to='homepage/videos/posters/%Y/%m/', blank=True,
+                               help_text='Optional still image displayed before playback and for reduced motion.')
+    display_order = models.PositiveIntegerField(default=0, help_text='Lower numbers appear first.')
+    is_active = models.BooleanField('Active', default=True)
+    bundled_video = models.BooleanField(default=False, editable=False)
+
+    class Meta:
+        ordering = ['display_order', 'pk']
+
+    def __str__(self):
+        return self.title
+
+    def clean(self):
+        super().clean()
+        if not self.desktop_video and not self.bundled_video:
+            raise ValidationError({'desktop_video': 'Upload a main video.'})
+
+    @property
+    def desktop_url(self):
+        if self.desktop_video:
+            return self.desktop_video.url
+        return static('abdeen/videos/hero.mp4') if self.bundled_video else ''
+
+    @property
+    def poster_url(self):
+        if self.poster:
+            return self.poster.url
+        if self.bundled_video and not self.desktop_video:
+            return static('abdeen/videos/hero-poster.webp')
+        return static('abdeen/images/home/hero-watch.jpg')

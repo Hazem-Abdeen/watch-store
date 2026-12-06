@@ -53,6 +53,8 @@ def product_offer(request, product, purchase, url):
             'deliveryTime': {
                 '@type': 'ShippingDeliveryTime',
                 'description': 'Estimated delivery within 1–2 business days.',
+                'handlingTime': {'@type': 'QuantitativeValue', 'minValue': 0, 'maxValue': 0, 'unitCode': 'DAY'},
+                'transitTime': {'@type': 'QuantitativeValue', 'minValue': 1, 'maxValue': 2, 'unitCode': 'DAY'},
             },
         },
         'hasMerchantReturnPolicy': {

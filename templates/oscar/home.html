@@ -6,7 +6,7 @@
 
 {% block extrahead %}
     {{ block.super }}
-    {% if video_hero %}<link rel="preload" as="image" type="image/webp" href="{% static 'abdeen/videos/hero-poster.webp' %}" fetchpriority="high">{% endif %}
+    {% if video_hero %}<link rel="preload" as="image" href="{{ hero_videos.0.poster_url }}" fetchpriority="high">{% endif %}
 {% endblock %}
 
 {% block storefront_header %}{% include "oscar/partials/home/header.html" with compact_home_header=True %}{% endblock %}

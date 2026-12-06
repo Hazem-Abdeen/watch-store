@@ -49,6 +49,7 @@ class DashboardConfig(OscarDashboardConfig):
         # with dashboard access must not be able to change storefront campaigns.
         self.permissions_map.update({name: ['is_staff'] for name in (
             'hero-slide-list', 'hero-slide-create', 'hero-slide-update', 'hero-slide-delete',
+            'hero-video-create', 'hero-video-update', 'hero-video-delete',
             'brand-logo-list', 'brand-logo-update',
         )})
 
@@ -76,6 +77,9 @@ class DashboardConfig(OscarDashboardConfig):
         urls = [
             path('homepage/brand-logos/', views.BrandLogoListView.as_view(), name='brand-logo-list'),
             path('homepage/brand-logos/<int:pk>/edit/', views.BrandLogoUpdateView.as_view(), name='brand-logo-update'),
+            path('homepage/hero-videos/add/', views.HeroVideoCreateView.as_view(), name='hero-video-create'),
+            path('homepage/hero-videos/<int:pk>/edit/', views.HeroVideoUpdateView.as_view(), name='hero-video-update'),
+            path('homepage/hero-videos/<int:pk>/delete/', views.HeroVideoDeleteView.as_view(), name='hero-video-delete'),
             path('homepage/hero-slides/', views.HeroSlideListView.as_view(), name='hero-slide-list'),
             path('homepage/hero-slides/add/', views.HeroSlideCreateView.as_view(), name='hero-slide-create'),
             path('homepage/hero-slides/<int:pk>/edit/', views.HeroSlideUpdateView.as_view(), name='hero-slide-update'),

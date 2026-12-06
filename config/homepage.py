@@ -1,12 +1,11 @@
 """Homepage presentation using Oscar's manually curated catalogue data."""
 
-from django.conf import settings
 from django.db.models import Exists, OuterRef, Subquery
 from django.http import Http404, JsonResponse
 from django.template.loader import render_to_string
 from django.views.generic import TemplateView
 from oscar.core.loading import get_model
-from homepage.models import HomeHeroSlide
+from homepage.models import HomeHeroSlide, HomeHeroVideo
 from homepage.brands import BRANDS_ROOT_SLUG
 from catalogue_import.visibility import with_storefront_image
 from .legacy_urls import is_wordpress_query, query_redirect
@@ -127,7 +126,9 @@ class HomepageView(TemplateView):
                         filters[token] = category.name
                 product.homepage_filter_tokens = ' '.join(tokens)
 
-        context['video_hero'] = settings.HOMEPAGE_HERO_MODE == 'video'
+        videos = list(HomeHeroVideo.objects.filter(is_active=True).exclude(desktop_video='', bundled_video=False))
+        context['hero_videos'] = videos
+        context['video_hero'] = bool(videos)
         if not context['video_hero']:
             context['hero_slides'] = list(HomeHeroSlide.objects.filter(is_active=True).exclude(desktop_image=''))
 

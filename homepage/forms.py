@@ -1,7 +1,8 @@
 from django import forms
 from django.forms import modelformset_factory
 
-from .models import BrandPresentation, HomeHeroSlide
+from .models import BrandPresentation, HomeHeroSlide, HomeHeroVideo
+from .validators import MAX_HERO_VIDEO_BYTES
 
 
 class HeroSlideForm(forms.ModelForm):
@@ -25,3 +26,18 @@ class BrandLogoForm(forms.ModelForm):
         model = BrandPresentation
         fields = ['logo', 'is_active']
         widgets = {'logo': forms.ClearableFileInput(attrs={'accept': '.png,.webp,.svg'})}
+
+
+class HeroVideoForm(forms.ModelForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['desktop_video'].required = not (self.instance.desktop_video or self.instance.bundled_video)
+
+    class Meta:
+        model = HomeHeroVideo
+        fields = ['title', 'desktop_video', 'mobile_video', 'poster', 'display_order', 'is_active']
+        labels = {'desktop_video': 'Main video', 'mobile_video': 'Mobile video (optional)'}
+        widgets = {
+            'desktop_video': forms.FileInput(attrs={'accept': '.mp4,video/mp4', 'data-max-bytes': MAX_HERO_VIDEO_BYTES}),
+            'mobile_video': forms.ClearableFileInput(attrs={'accept': '.mp4,video/mp4', 'data-max-bytes': MAX_HERO_VIDEO_BYTES}),
+        }

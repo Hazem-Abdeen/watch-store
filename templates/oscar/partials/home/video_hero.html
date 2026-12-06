@@ -1,12 +1,15 @@
-{% load static %}
 <section id="hero" class="abdeen-film" aria-labelledby="film-heading">
-    <img class="abdeen-film-media" src="{% static 'abdeen/videos/hero-poster.webp' %}" alt="" fetchpriority="high" width="1600" height="900">
-    <video class="abdeen-film-media" data-src="{% static 'abdeen/videos/hero.mp4' %}" poster="{% static 'abdeen/videos/hero-poster.webp' %}"
-           muted loop playsinline preload="none" aria-hidden="true" tabindex="-1" hidden></video>
+    <img class="abdeen-film-media" src="{{ hero_videos.0.poster_url }}" alt="" fetchpriority="high" width="1600" height="900">
+    {% for clip in hero_videos %}
+        <span hidden data-film-src="{{ clip.desktop_url }}" data-title="{{ clip.title }}"{% if clip.mobile_video %} data-mobile-src="{{ clip.mobile_video.url }}"{% endif %} data-poster="{{ clip.poster_url }}"></span>
+    {% endfor %}
+    <video class="abdeen-film-media" poster="{{ hero_videos.0.poster_url }}"
+           muted{% if hero_videos|length == 1 %} loop{% endif %} playsinline preload="none" aria-hidden="true" tabindex="-1" hidden></video>
     <h1 id="film-heading" class="sr-only">Abdeen Watches — Discover your next timepiece</h1>
     <button class="abdeen-film-still sr-only sr-only-focusable" type="button" hidden>Show still image</button>
     <div class="abdeen-shell abdeen-film-actions">
         <a class="abdeen-film-cta" href="{% url 'catalogue:index' %}">Explore Collection {% include "oscar/partials/home/icon.html" with name="arrow" %}</a>
+        <div class="abdeen-film-dots" role="group" aria-label="Choose a hero video" hidden></div>
         <button type="button" class="abdeen-film-sound" aria-label="Video sound" aria-pressed="false" hidden>
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M3 9h4l5-4v14l-5-4H3z"></path>

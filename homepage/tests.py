@@ -1,16 +1,22 @@
 """Hero integration tests use real uploads in temporary MEDIA storage."""
 from io import BytesIO
+from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from PIL import Image
+from django.conf import settings
 from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Permission
+from django.contrib.staticfiles import finders
 from django.core.exceptions import ValidationError
-from django.core.files.uploadedfile import SimpleUploadedFile
+from django.core.files.uploadedfile import SimpleUploadedFile, TemporaryUploadedFile
+from django.templatetags.static import static
 from django.test import Client, TestCase, override_settings
 from django.urls import reverse
+from django.utils.datastructures import MultiValueDict
 
-from .forms import HeroSlideForm
-from .models import HomeHeroSlide
+from .forms import HeroSlideForm, HeroVideoForm
+from .models import HomeHeroSlide, HomeHeroVideo
 
 
 def campaign_image(name='campaign.png', size=(1200, 500)):
@@ -33,8 +39,8 @@ class HeroTestCase(TestCase):
 
 
 class VideoHeroTests(HeroTestCase):
-    @override_settings(HOMEPAGE_HERO_MODE='video')
     def test_film_replaces_only_homepage_campaign(self):
+        HomeHeroVideo.objects.update(is_active=True)
         slide = self.slide()
         response = self.client.get('/')
         self.assertTemplateUsed(response, 'oscar/partials/home/video_hero.html')
@@ -45,8 +51,8 @@ class VideoHeroTests(HeroTestCase):
         self.assertContains(response, reverse('catalogue:index'))
         self.assertNotContains(self.client.get(reverse('catalogue:index')), 'abdeen-film-header')
 
-    @override_settings(HOMEPAGE_HERO_MODE='image')
     def test_image_mode_omits_all_film_assets(self):
+        HomeHeroVideo.objects.update(is_active=False)
         self.slide()
         response = self.client.get('/')
         self.assertTemplateUsed(response, 'oscar/partials/home/hero.html')
@@ -54,8 +60,11 @@ class VideoHeroTests(HeroTestCase):
             self.assertNotContains(response, asset)
 
 
-@override_settings(HOMEPAGE_HERO_MODE='image')
 class HeroTests(HeroTestCase):
+    @classmethod
+    def setUpTestData(cls):
+        HomeHeroVideo.objects.update(is_active=False)
+
     def test_ordering_including_ties(self):
         last = self.slide(display_order=20)
         first = self.slide(display_order=1)
@@ -281,8 +290,8 @@ class HeroDashboardTests(HeroTestCase):
         self.assertFalse(first.is_active)
         self.assertTrue(second.is_active)
         self.assertEqual(list(HomeHeroSlide.objects.all()), [second, first])
-        with self.settings(HOMEPAGE_HERO_MODE='image'):
-            self.assertEqual(self.client.get('/').context['hero_slides'], [second])
+        HomeHeroVideo.objects.update(is_active=False)
+        self.assertEqual(self.client.get('/').context['hero_slides'], [second])
 
     def test_invalid_reorder_is_atomic(self):
         self.staff_login()
@@ -319,3 +328,129 @@ class HeroDashboardTests(HeroTestCase):
         slide = self.slide()
         self.assertEqual(client.post(reverse('dashboard:hero-slide-delete', args=[slide.pk])).status_code, 403)
         self.assertTrue(HomeHeroSlide.objects.filter(pk=slide.pk).exists())
+
+
+class HeroVideoDashboardTests(HeroTestCase):
+    def setUp(self):
+        super().setUp()
+        self.client.force_login(get_user_model().objects.create_user('film-editor', is_staff=True))
+        self.original = HomeHeroVideo.objects.get(bundled_video=True)
+        self.assertEqual(self.original.is_active, settings.HOMEPAGE_HERO_MODE == 'video')
+        HomeHeroVideo.objects.filter(pk=self.original.pk).update(is_active=True)
+        self.list_url = reverse('dashboard:hero-slide-list')
+
+    @staticmethod
+    def upload(name):
+        path = finders.find('abdeen/videos/hero.mp4')
+        assert path is not None
+        return SimpleUploadedFile(name, Path(path).read_bytes(), content_type='video/mp4')
+
+    def test_original_and_uploaded_playlist_lifecycle(self):
+        self.assertEqual(self.original.desktop_url, static('abdeen/videos/hero.mp4'))
+        self.assertContains(self.client.get(self.list_url), self.original.title)
+        data = {'title': 'Spring', 'display_order': 2, 'is_active': 'on',
+                'desktop_video': self.upload('spring.mp4'), 'mobile_video': self.upload('phone.mp4'),
+                'poster': campaign_image('spring.png')}
+        self.assertRedirects(self.client.post(reverse('dashboard:hero-video-create'), data), self.list_url)
+        clip = HomeHeroVideo.objects.get(title='Spring')
+        home = self.client.get('/')
+        self.assertEqual(home.context['hero_videos'], [self.original, clip])
+        self.assertContains(home, f'data-mobile-src="{clip.mobile_video.url}"')
+        self.assertNotContains(home, 'muted loop playsinline')
+
+        edit = reverse('dashboard:hero-video-update', args=[self.original.pk])
+        self.assertRedirects(self.client.post(edit, {'title': 'Original', 'display_order': 3, 'is_active': 'on'}),
+                             self.list_url)
+        self.assertEqual(self.client.get('/').context['hero_videos'], [clip, self.original])
+        self.assertContains(self.client.get('/'), f'href="{clip.poster.url}" fetchpriority="high"')
+        self.client.post(edit, {'title': 'Original', 'display_order': 3})
+        self.assertContains(self.client.get('/'), 'muted loop playsinline')
+
+        old_video, old_mobile = clip.desktop_video, clip.mobile_video
+        edit_clip = reverse('dashboard:hero-video-update', args=[clip.pk])
+        with self.captureOnCommitCallbacks(execute=True):
+            self.assertRedirects(self.client.post(edit_clip, {
+                'title': 'Summer', 'desktop_video': self.upload('summer.mp4'),
+                'mobile_video-clear': 'on', 'display_order': 1, 'is_active': 'on',
+            }), self.list_url)
+        clip.refresh_from_db()
+        self.assertFalse(old_video.storage.exists(str(old_video)))
+        self.assertFalse(old_mobile.storage.exists(str(old_mobile)))
+        self.assertContains(self.client.get('/'), clip.desktop_url)
+        self.assertNotContains(self.client.get('/'), 'data-mobile-src')
+        self.slide()
+        delete = reverse('dashboard:hero-video-delete', args=[clip.pk])
+        self.assertContains(self.client.get(delete), 'Summer')
+        with self.captureOnCommitCallbacks(execute=True):
+            self.assertRedirects(self.client.post(delete), self.list_url)
+        self.assertFalse(clip.desktop_video.storage.exists(str(clip.desktop_video)))
+        self.assertFalse(clip.poster.storage.exists(str(clip.poster)))
+        self.assertTemplateUsed(self.client.get('/'), 'oscar/partials/home/hero.html')
+
+    def test_invalid_uploads_do_not_replace_the_original(self):
+        url = reverse('dashboard:hero-video-update', args=[self.original.pk])
+        for name, content in [('film.exe', b'bad'), ('empty.mp4', b''), ('fake.mp4', b'not a video'),
+                              ('truncated.mp4', b'\x00\x00\x00\x18ftypisom')]:
+            with self.subTest(name=name):
+                response = self.client.post(url, {'title': 'Invalid', 'display_order': 0,
+                                                  'desktop_video': SimpleUploadedFile(name, content)})
+                self.assertIn('desktop_video', response.context['form'].errors)
+        self.original.refresh_from_db()
+        self.assertTrue(self.original.is_active)
+        self.assertEqual(self.original.desktop_url, static('abdeen/videos/hero.mp4'))
+        create = reverse('dashboard:hero-video-create')
+        response = self.client.post(create, {'title': 'Missing', 'display_order': -1})
+        self.assertIn('desktop_video', response.context['form'].errors)
+        self.assertIn('display_order', response.context['form'].errors)
+
+    def test_size_boundary_for_main_and_optional_mobile_uploads(self):
+        limit = 80 * 1024 * 1024
+        for field in ('desktop_video', 'mobile_video'):
+            for size in (limit, limit + 1):
+                with self.subTest(field=field, size=size), TemporaryUploadedFile('film.mp4', 'video/mp4', size, None) as clip:
+                    # Pad the real film with a sparse MP4 free-space box.
+                    clip.write(self.upload('original.mp4').read())
+                    padding = size - clip.tell()
+                    clip.write(padding.to_bytes(4, 'big') + b'free')
+                    clip.file.truncate(size)
+                    clip.seek(0)
+                    form = HeroVideoForm(
+                        data={'title': 'Boundary test', 'display_order': 0},
+                        files=MultiValueDict({field: [clip]}),
+                        instance=HomeHeroVideo.objects.get(pk=self.original.pk),
+                    )
+                    if size == limit:
+                        self.assertTrue(form.is_valid(), form.errors)
+                    else:
+                        self.assertIn('Video files must be 80 MB or smaller.', form.errors[field])
+
+    def test_main_video_alone_is_sufficient_for_both_devices(self):
+        create = reverse('dashboard:hero-video-create')
+        page = self.client.get(create)
+        self.assertContains(page, 'data-max-bytes="83886080"', count=2)
+        self.assertContains(page, 'hero-video-upload.js')
+        self.assertTrue(page.context['form'].fields['desktop_video'].required)
+        self.assertFalse(page.context['form'].fields['mobile_video'].required)
+        self.assertRedirects(self.client.post(create, {
+            'title': 'One film', 'display_order': 1, 'is_active': 'on', 'desktop_video': self.upload('main.mp4'),
+        }), self.list_url)
+        video = HomeHeroVideo.objects.get(title='One film')
+        home = self.client.get('/')
+        self.assertContains(home, f'data-film-src="{video.desktop_url}"')
+        self.assertContains(home, f'data-film-src="{self.original.desktop_url}"')
+        self.assertNotContains(home, 'data-mobile-src')
+        edit = self.client.get(reverse('dashboard:hero-video-update', args=[self.original.pk]))
+        self.assertFalse(edit.context['form'].fields['desktop_video'].required)
+
+    def test_partner_and_csrf_protections(self):
+        partner = get_user_model().objects.create_user('film-supplier')
+        partner.user_permissions.add(Permission.objects.get(codename='dashboard_access', content_type__app_label='partner'))
+        self.client.force_login(partner)
+        for route in ['hero-video-create', 'hero-video-update', 'hero-video-delete']:
+            url = reverse('dashboard:' + route, args=[] if route.endswith('create') else [self.original.pk])
+            self.assertEqual(self.client.get(url).status_code, 403)
+            self.assertEqual(self.client.post(url).status_code, 403)
+        client = Client(enforce_csrf_checks=True)
+        client.force_login(get_user_model().objects.get(username='film-editor'))
+        self.assertEqual(client.post(reverse('dashboard:hero-video-delete', args=[self.original.pk])).status_code, 403)
+        self.original.refresh_from_db()

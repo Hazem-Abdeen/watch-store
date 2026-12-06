@@ -16,11 +16,11 @@ with TemporaryDirectory(prefix='hero-preview-') as preview:
             source.backup(target)
     settings.DATABASES['default']['NAME'] = preview / 'db.sqlite3'
     settings.MEDIA_ROOT = preview / 'media'
-    settings.HOMEPAGE_HERO_MODE = 'image'
     import django
     django.setup()
     call_command('migrate', verbosity=0)
-    from homepage.models import HomeHeroSlide
+    from homepage.models import HomeHeroSlide, HomeHeroVideo
+    HomeHeroVideo.objects.update(is_active=False)
     from django.core.files.base import ContentFile
     from PIL import Image, ImageDraw
     from io import BytesIO
