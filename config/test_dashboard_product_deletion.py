@@ -1,6 +1,7 @@
 from concurrent.futures import ThreadPoolExecutor
 from decimal import Decimal
 from io import StringIO
+from urllib.parse import urlencode
 
 from django.contrib.auth import get_user_model
 from django.core.management import call_command
@@ -261,6 +262,27 @@ class DashboardProductDeletionTests(ImageFixtureMedia, TestCase):
         self.assertEqual(type(line).objects.values().get(pk=line.pk), snapshot)
         self.entry.refresh_from_db()
         self.assertContains(self.client.post(confirm_url, {'confirm': '1'}, follow=True), 'No pending bulk action')
+
+    def test_single_delete_returns_to_the_filtered_list(self):
+        listing = reverse('dashboard:catalogue-product-list')
+        query = 'title=Classic&sort=title&per_page=50&page=2'
+        delete_url = reverse('dashboard:catalogue-product-delete', args=[self.other.pk])
+        confirm_url = f'{delete_url}?{urlencode({"return_query": query})}'
+        result_url = f'{listing}?{query}#product-results'
+        self.assertContains(self.client.get(f'{listing}?{query}'), confirm_url)
+        self.assertEqual(self.client.get(confirm_url).context['return_url'], result_url)
+        self.assertRedirects(self.client.post(confirm_url), result_url)
+
+    def test_bulk_delete_returns_to_the_filtered_list(self):
+        listing = reverse('dashboard:catalogue-product-list')
+        query = 'title=Classic&sort=title&per_page=50&page=2'
+        intermediate = self.client.post(f'{listing}?{query}', {
+            'action': 'delete_products', 'selected_product': self.other.pk,
+        })
+        confirm_url = intermediate['Location']
+        result_url = f'{listing}?{query}#product-results'
+        self.assertEqual(self.client.get(confirm_url).context['cancel_url'], result_url)
+        self.assertRedirects(self.client.post(confirm_url, {'confirm': '1'}), result_url)
 
     def test_bulk_delete_rechecks_permissions_at_confirmation(self):
         user = get_user_model().objects.create_user('cataloguer', is_staff=True)

@@ -1,10 +1,19 @@
+from typing import cast
+
 from django import forms
 from django.core.files.uploadedfile import UploadedFile
 from django.utils.translation import gettext_lazy as _
+from oscar.apps.catalogue.abstract_models import AbstractCategory
 from oscar.apps.dashboard.catalogue.forms import ProductImageForm as OscarProductImageForm
 from oscar.apps.dashboard.catalogue.forms import ProductSearchForm as OscarProductSearchForm
 from oscar.apps.dashboard.catalogue.forms import StockRecordForm as OscarStockRecordForm
 from config.catalogue.product_images import FORMATS, check_bounds
+from homepage.brands import brand_categories
+
+
+class BrandChoiceField(forms.ModelChoiceField):
+    def label_from_instance(self, obj):
+        return cast(AbstractCategory, obj).name
 
 
 class ProductSearchForm(OscarProductSearchForm):
@@ -12,6 +21,12 @@ class ProductSearchForm(OscarProductSearchForm):
     product_id = forms.IntegerField(
         min_value=1, max_value=9223372036854775807, required=False, label=_('Product ID'),
     )
+    brand = BrandChoiceField(queryset=None, required=False, label=_('Brand'), empty_label=_('All brands'))
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        brand = cast(BrandChoiceField, self.fields['brand'])
+        brand.queryset = brand_categories().order_by('name', 'pk')
 
 
 class StockRecordForm(OscarStockRecordForm):

@@ -1,5 +1,24 @@
 {% extends 'oscar/dashboard/catalogue/product_list.html' %}
-{% load i18n %}
+{% load i18n static %}
+
+{% block search_products %}
+    <div class="table-header">
+        <h3><i class="fas fa-search"></i> {% trans "Search Products" %}</h3>
+    </div>
+    <div class="card card-body mb-0">
+        <form id="search_product_form" method="get" class="form-inline">
+            {% for name, values in request.GET.lists %}
+                {% if name != 'page' and name not in form.fields %}
+                    {% for value in values %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
+                {% endif %}
+            {% endfor %}
+            {% include "oscar/dashboard/partials/form_fields_inline.html" with form=form %}
+            <button type="submit" class="btn btn-primary" data-loading-text="{% trans 'Searching...' %}">
+                <i class="fas fa-search"></i> {% trans "Search" %}
+            </button>
+        </form>
+    </div>
+{% endblock %}
 
 {% block product_list %}
     <form method="get" class="form-inline justify-content-end mt-3">
@@ -17,4 +36,15 @@
         <button class="btn btn-secondary" type="submit">{% trans "Apply" %}</button>
     </form>
     {{ block.super }}
+{% endblock %}
+
+{% block product_table %}
+    <div id="product-results">
+        {{ block.super }}
+    </div>
+{% endblock %}
+
+{% block extrascripts %}
+    {{ block.super }}
+    <script src="{% static 'abdeen/js/dashboard-products.js' %}" defer></script>
 {% endblock %}

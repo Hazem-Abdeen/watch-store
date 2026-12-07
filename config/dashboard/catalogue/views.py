@@ -1,11 +1,12 @@
 from typing import cast
+from urllib.parse import urlencode
 
 from django import forms
 from django.apps import apps
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.db.models import Q
-from django.http import HttpResponseBadRequest
+from django.http import HttpResponseBadRequest, QueryDict
 from django.shortcuts import redirect
 from django.urls import reverse
 from django.utils.translation import gettext as _, gettext_lazy, ngettext
@@ -33,6 +34,15 @@ class DeleteProductsAction(IntermediateBulkAction):
 delete_actions = {'delete_products': DeleteProductsAction()}
 
 
+def product_list_return_url(request):
+    url = reverse('dashboard:catalogue-product-list')
+    query = request.GET.get('return_query')
+    if query is None:
+        return url
+    query = QueryDict(query).urlencode()
+    return f'{url}{"?" + query if query else ""}#product-results'
+
+
 class ProductListView(oscar_views.ProductListView):
     form_class = ProductSearchForm
 
@@ -48,6 +58,13 @@ class ProductListView(oscar_views.ProductListView):
         if action in delete_actions:
             return reverse('dashboard:catalogue-product-bulk-delete')
         return super().get_intermediate_url(request, action)
+
+    def _handle_intermediate_action(self, request, action, *args, **kwargs):
+        response = super()._handle_intermediate_action(request, action, *args, **kwargs)
+        location = response.get('Location', '')
+        if action in delete_actions and location.startswith(self.get_intermediate_url(request, action) + '?'):
+            response['Location'] = f'{location}&{urlencode({"return_query": request.GET.urlencode()})}'
+        return response
 
     def get_table_pagination(self, table):
         return {'per_page': table.page_sizes[0]}
@@ -69,6 +86,13 @@ class ProductListView(oscar_views.ProductListView):
             # Oscar lists parents, so searches for variants show their parent.
             queryset = queryset.filter(Q(pk=product_id) | Q(children__pk=product_id))
 
+        brand = self.form.cleaned_data.get('brand')
+        if brand:
+            queryset = queryset.filter(
+                Q(categories__path__startswith=brand.path)
+                | Q(children__categories__path__startswith=brand.path)
+            )
+
         return queryset.distinct()
 
 
@@ -78,7 +102,13 @@ class ProductDeleteView(oscar_views.ProductDeleteView):
         return check_permissions(self.request.user, dashboard.get_permissions('catalogue-product-bulk-action'))
 
     def get_context_data(self, **kwargs):
-        return super().get_context_data(can_unpublish=self.can_unpublish(), **kwargs)
+        return super().get_context_data(
+            can_unpublish=self.can_unpublish(), return_url=product_list_return_url(self.request), **kwargs,
+        )
+
+    def get_success_url(self):
+        url = super().get_success_url()
+        return url if self.object.is_child else product_list_return_url(self.request)
 
     def post(self, request, *args, **kwargs):
         action = request.POST.get('action', 'delete')  # Oscar's delete confirmation posts an empty form.
@@ -92,7 +122,7 @@ class ProductDeleteView(oscar_views.ProductDeleteView):
         self.get_queryset().filter(pk=self.object.pk).update(is_public=False)
         refresh_product_index([self.object.pk])
         messages.success(request, _("Unpublished '%s'.") % self.object.get_title())
-        return redirect('dashboard:catalogue-product-list')
+        return redirect(product_list_return_url(request))
 
     def delete(self, request, *args, **kwargs):
         self.object = self.get_object()
@@ -126,7 +156,7 @@ class ProductBulkDeleteView(oscar_views.PartnerProductFilterMixin, IntermediateB
     model = get_model('catalogue', 'Product')
 
     def get_cancel_url(self):
-        return reverse('dashboard:catalogue-product-list')
+        return product_list_return_url(self.request)
 
     get_success_url = get_cancel_url
 

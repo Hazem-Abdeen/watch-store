@@ -2,7 +2,32 @@
 {% load i18n %}
 
 {% block dashboard_content %}
-    {% if not deletion_blocked %}{{ block.super }}{% endif %}
+    {% if not deletion_blocked %}
+        <div class="table-header"><h2>{{ title }}</h2></div>
+        <form id="delete_product_form" method="post" class="card card-body bg-light">
+            {% csrf_token %}
+            <p>
+                {% if product.is_child %}
+                    {% blocktrans with title=product.get_title %}Delete product variant <strong>{{ title }}</strong> - are you sure?{% endblocktrans %}
+                {% else %}
+                    {% blocktrans with title=product.get_title %}Delete product <strong>{{ title }}</strong> - are you sure?{% endblocktrans %}
+                {% endif %}
+            </p>
+            {% if product.is_parent %}
+                <p>{% trans "This will also delete the following variants:" %}</p>
+                <ul>
+                    {% for child in product.children.all %}
+                        <li><strong>{{ child.get_title }}</strong></li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+            <div class="form-actions">
+                <button type="submit" class="btn btn-danger" data-loading-text="{% trans 'Deleting...' %}">{% trans "Delete" %}</button>
+                {% trans "or" %}
+                <a href="{{ return_url }}">{% trans "cancel" %}</a>
+            </div>
+        </form>
+    {% endif %}
     {% if product.is_public and can_unpublish %}
         <form method="post" class="card card-body bg-light">
             {% csrf_token %}
@@ -15,6 +40,6 @@
         </form>
     {% endif %}
     {% if deletion_blocked %}
-        <a href="{% url 'dashboard:catalogue-product-list' %}">{% trans "Back to products" %}</a>
+        <a href="{{ return_url }}">{% trans "Back to products" %}</a>
     {% endif %}
 {% endblock %}

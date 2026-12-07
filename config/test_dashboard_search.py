@@ -14,6 +14,12 @@ class DashboardProductSearchTests(TestCase):
         cls.other = Product.objects.create(title='Other watch', product_class=product_class)
         cls.parent = Product.objects.create(title='Variant watch', structure=Product.PARENT, product_class=product_class)
         cls.child = Product.objects.create(parent=cls.parent, structure=Product.CHILD)
+        Category = get_model('catalogue', 'Category')
+        brands = Category.add_root(name='Brands', slug='brands')
+        cls.brand = brands.add_child(name='Studio Watch Co')
+        collection = cls.brand.add_child(name='Sport')
+        cls.watch.categories.add(cls.brand)
+        cls.child.categories.add(collection)
         partner = get_model('partner', 'Partner').objects.create(name='Supplier')
         StockRecord = get_model('partner', 'StockRecord')
         for product, sku in [(cls.watch, 'ABC-123'), (cls.child, 'VAR-456')]:
@@ -36,6 +42,7 @@ class DashboardProductSearchTests(TestCase):
         response, products = self.results({})
         self.assertContains(response, 'name="sku"')
         self.assertContains(response, 'name="product_id"')
+        self.assertContains(response, 'Studio Watch Co')
         self.assertCountEqual(products, [self.watch, self.other, self.parent])
 
     def test_partial_case_insensitive_sku_without_duplicates(self):
@@ -48,6 +55,13 @@ class DashboardProductSearchTests(TestCase):
         for params in [{'sku': 'var-456'}, {'product_id': self.child.pk}]:
             with self.subTest(params=params):
                 self.assertEqual(self.results(params)[1], [self.parent])
+
+    def test_brand_uses_category_assignments_and_combines_with_title(self):
+        self.assertCountEqual(self.results({'brand': self.brand.pk})[1], [self.watch, self.parent])
+        self.assertEqual(self.results({'brand': self.brand.pk, 'title': 'Classic'})[1], [self.watch])
+        response, products = self.results({'brand': self.brand.get_parent().pk})
+        self.assertIn('brand', response.context['form'].errors)
+        self.assertEqual(products, [])
 
     def test_filters_combine_with_existing_fields(self):
         self.assertEqual(self.results({
