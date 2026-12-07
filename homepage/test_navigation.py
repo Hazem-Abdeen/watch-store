@@ -31,6 +31,7 @@ class BrandCatalogueFixtures:
         cls.hidden = cls.root.add_child(name='Excluded', exclude_from_menu=True)
         cls.private = cls.root.add_child(name='Private', is_public=False)
         cls.collection = cls.both.add_child(name='Collection')
+        cls.accessories_collection = cls.male.add_child(name='Jewellery & Accessories')
         cls.men_category = Category.add_root(name='Men', slug='men')
         cls.watch = get_model('catalogue', 'ProductClass').objects.create(name='Watch')
         cls.accessory = get_model('catalogue', 'ProductClass').objects.create(name='Accessory')
@@ -49,6 +50,7 @@ class BrandCatalogueFixtures:
         cls.placeholder = cls.make_watch('Placeholder women watch', cls.male, 'Women', image=False)
         ProductImage.objects.create(product=cls.placeholder, original='abdeen/images/watch-placeholder.svg')
         cls.accessory_product = cls.make_watch('Accessory women', cls.male, 'Women', product_class=cls.accessory)
+        cls.accessory_product.categories.add(cls.accessories_collection)
         cls.make_watch('Hidden brand watch', cls.hidden, 'Men')
         cls.make_watch('Private brand watch', cls.private, 'Men')
         cls.mens_watch.categories.add(cls.men_category)
@@ -88,7 +90,7 @@ class BrandNavigationTests(BrandCatalogueFixtures, TestCase):
         menu = self.menu()
         url = self.both.get_absolute_url()
         self.assertEqual(menu['Zulu']['url'], url)
-        self.assertEqual(menu['Zulu']['genders'], [
+        self.assertEqual(menu['Zulu']['collections'], [
             {'name': 'Men', 'url': url + '?gender=men'},
             {'name': 'Women', 'url': url + '?gender=women'},
         ])
@@ -96,10 +98,10 @@ class BrandNavigationTests(BrandCatalogueFixtures, TestCase):
 
     def test_both_single_gender_empty_and_no_gender_options(self):
         menu = self.menu()
-        self.assertEqual([g['name'] for g in menu['alpha']['genders']], ['Men'])
-        self.assertEqual([g['name'] for g in menu['Beta']['genders']], ['Women'])
-        self.assertEqual(menu['Empty']['genders'], [])
-        self.assertEqual(menu['Unknown']['genders'], [])
+        self.assertEqual([g['name'] for g in menu['alpha']['collections']], ['Men', 'Accessories'])
+        self.assertEqual([g['name'] for g in menu['Beta']['collections']], ['Women'])
+        self.assertEqual(menu['Empty']['collections'], [])
+        self.assertEqual(menu['Unknown']['collections'], [])
         html = render_to_string('oscar/partials/home/brand_navigation.html',
                                 {'brand_menu': brand_navigation(), 'placement': 'desktop'})
         self.assertEqual(html.count('data-brand-children'), 3)
@@ -108,13 +110,21 @@ class BrandNavigationTests(BrandCatalogueFixtures, TestCase):
 
     def test_unisex_normalization_and_live_attribute_updates(self):
         AttributeValue.objects.filter(product=self.other_brand).update(value_text=' Unisex ')
-        self.assertEqual([g['name'] for g in self.menu()['alpha']['genders']], ['Men', 'Women'])
+        self.assertEqual([g['name'] for g in self.menu()['alpha']['collections']], ['Men', 'Women', 'Accessories'])
         AttributeValue.objects.filter(product=self.other_brand).update(value_text=' women ')
-        self.assertEqual([g['name'] for g in self.menu()['alpha']['genders']], ['Women'])
+        self.assertEqual([g['name'] for g in self.menu()['alpha']['collections']], ['Women', 'Accessories'])
+
+    def test_accessories_menu_uses_the_real_category_and_its_visibility(self):
+        url = self.accessories_collection.get_absolute_url()
+        response = self.client.get(reverse('home'))
+        self.assertContains(response, f'href="{url}">Accessories</a>', count=2)
+        self.accessories_collection.exclude_from_menu = True
+        self.accessories_collection.save()
+        self.assertNotContains(self.client.get(reverse('home')), f'href="{url}">Accessories</a>')
 
     def test_image_removal_changes_options_immediately(self):
         self.only_women.images.all().delete()
-        self.assertEqual(self.menu()['Beta']['genders'], [])
+        self.assertEqual(self.menu()['Beta']['collections'], [])
 
     def test_private_or_excluded_root_hides_tree(self):
         for field in ('is_public', 'exclude_from_menu'):
@@ -151,11 +161,11 @@ class BrandNavigationTests(BrandCatalogueFixtures, TestCase):
         AttributeValue.objects.create(product=child, attribute=self.gender, value_text='Women')
         self.assertIn(parent, gender_products('women'))
         self.assertNotIn(child, gender_products('women'))
-        self.assertEqual([g['name'] for g in self.menu()['Empty']['genders']], ['Women'])
+        self.assertEqual([g['name'] for g in self.menu()['Empty']['collections']], ['Women'])
         child.is_public = False
         child.save()
         self.assertNotIn(parent, gender_products('women'))
-        self.assertEqual(self.menu()['Empty']['genders'], [])
+        self.assertEqual(self.menu()['Empty']['collections'], [])
 
     def test_header_preserves_links_and_loads_component_css(self):
         response = self.client.get('/')
@@ -187,6 +197,12 @@ class BrandGenderRouteTests(BrandCatalogueFixtures, TestCase):
     def test_text_search_cannot_escape_brand_or_gender(self):
         self.assertEqual(self.result_ids(self.client.get(self.both.get_absolute_url(),
                          {'gender': 'men', 'q': 'Needle'})), {self.mens_watch.pk, self.sold_out.pk})
+
+    def test_accessories_category_lists_only_its_products(self):
+        url = self.accessories_collection.get_absolute_url()
+        response = self.client.get(url)
+        self.assertEqual(self.result_ids(response), {self.accessory_product.pk})
+        self.assertContains(response, f'href="{url}" aria-current="page">Accessories</a>', count=2)
 
     def test_private_imageless_placeholder_accessory_and_empty_results(self):
         for category in (self.male, self.empty):

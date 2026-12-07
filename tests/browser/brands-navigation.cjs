@@ -80,7 +80,7 @@ const geometry = page => page.evaluate(() => {
             await menu.evaluate(el => Promise.all(el.getAnimations({subtree:true}).map(animation => animation.finished)));
             await page.evaluate(() => window.scrollTo(0, 0));
             await page.screenshot({path:`${screenshots}/${width}-expanded.png`});
-            genderLinks = await menu.locator('[data-brand-children] a').evaluateAll(links => links.map(a => a.getAttribute('href')));
+            genderLinks = await menu.locator('[data-brand-children] a[href*="?gender="]').evaluateAll(links => links.map(a => a.getAttribute('href')));
             if (expected) assert.deepEqual([...genderLinks].sort(), Object.keys(expected).filter(url => expected[url].length).sort());
             await toggle.click();
             await openState(page, child, false);
