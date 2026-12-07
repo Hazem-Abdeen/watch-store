@@ -1,0 +1,6 @@
+<a href="{% url 'home' %}"{% if request.resolver_match.url_name == 'home' %} aria-current="page"{% endif %}>Home</a>
+<a href="{% url 'catalogue:index' %}"{% if request.resolver_match.namespace == 'catalogue' and not brand_menu.current %} aria-current="{% if request.resolver_match.url_name == 'index' %}page{% else %}true{% endif %}"{% endif %}>Shop</a>
+{% if brand_menu.direct.men %}<a href="{{ brand_menu.direct.men }}"{% if brand_menu.current == 'men' %} aria-current="{% if category.depth == 1 %}page{% else %}true{% endif %}"{% endif %}>Men</a>{% endif %}
+{% if brand_menu.direct.women %}<a href="{{ brand_menu.direct.women }}"{% if brand_menu.current == 'women' %} aria-current="{% if category.depth == 1 %}page{% else %}true{% endif %}"{% endif %}>Women</a>{% endif %}
+{% include "oscar/partials/home/brand_navigation.html" %}
+{% if brand_menu.direct.accessories %}<a href="{{ brand_menu.direct.accessories }}"{% if brand_menu.current == 'accessories' %} aria-current="{% if category.depth == 1 %}page{% else %}true{% endif %}"{% endif %}>Accessories</a>{% endif %}

@@ -53,22 +53,22 @@
                 <div class="abdeen-basket-controls">
                     <label for="{{ form.quantity.id_for_label }}">{% trans 'Quantity' %}<span class="sr-only"> — {{ product.get_title }}</span></label>
                     <div class="abdeen-basket-quantity">
+                        <button type="button" data-basket-step="-1" aria-label="{% trans 'Decrease quantity' %} — {{ product.get_title }}"{% if line.quantity <= 1 %} disabled{% endif %}>−</button>
                         {% if remaining != None %}{% render_field form.quantity class+="form-control" max=remaining data-limit-message=session.availability.limit_message %}{% else %}{% render_field form.quantity|remove_attr:"max" class+="form-control" %}{% endif %}
+                        <button type="button" data-basket-step="1" aria-label="{% trans 'Increase quantity' %} — {{ product.get_title }}"{% if not form.can_increment or remaining != None and line.quantity >= remaining %} disabled{% endif %}>+</button>
                         <button class="btn abdeen-basket-update" type="submit" data-loading-text="{% trans 'Updating...' %}">{% trans 'Update' %}</button>
                     </div>
                     <div class="basket-line-actions">
-                        <a href="#{{ form.DELETE.id_for_label }}" data-id="{{ forloop.counter0 }}" data-behaviours="remove">{% trans 'Remove' %}<span class="sr-only"> — {{ product.get_title }}</span></a>
-                        {% if user.is_authenticated %}<a href="#{{ form.save_for_later.id_for_label }}" data-id="{{ forloop.counter0 }}" data-behaviours="save">{% trans 'Save for later' %}</a>{% endif %}
+                        <a href="#{{ form.DELETE.id_for_label }}" data-id="{{ forloop.counter0 }}" data-behaviours="remove">{% include 'oscar/partials/home/icon.html' with name='trash' %}<span class="sr-only">{% trans 'Remove' %} — {{ product.get_title }}</span></a>
                     </div>
                     <div class="abdeen-basket-checkboxes">
                         <label>{{ form.DELETE }} {% trans 'Remove' %}</label>
-                        {% if user.is_authenticated %}<label>{{ form.save_for_later }} {% trans 'Save for later' %}</label>{% else %}{{ form.save_for_later.as_hidden }}{% endif %}
                     </div>
                     {% for field_errors in form.errors.values %}{% for error in field_errors %}<p class="error-block" role="alert">{{ error|stock_safe_message }}</p>{% endfor %}{% endfor %}
                 </div>
                 <div class="abdeen-basket-line-total">
                     <span>{% trans 'Item total' %}</span>
-                    <p>{% if line.is_tax_known %}{{ line.line_price_incl_tax|currency:line.price_currency }}{% else %}{{ line.line_price_excl_tax|currency:line.price_currency }}{% endif %}</p>
+                    <p>{% if line.is_tax_known %}{{ line.line_price_incl_tax_incl_discounts|currency:line.price_currency }}{% else %}{{ line.line_price_excl_tax_incl_discounts|currency:line.price_currency }}{% endif %}</p>
                 </div>
             </article>
         {% endwith %}
@@ -80,7 +80,7 @@
 <div class="row">
 {% block vouchers %}
 {% if voucher_form %}
-<section class="abdeen-basket-voucher" aria-labelledby="basket-voucher-heading">
+<section id="voucher" class="abdeen-basket-voucher" aria-labelledby="basket-voucher-heading">
     <h2 id="basket-voucher-heading">{% trans 'Voucher / promo code' %}</h2>
     <p id="voucher_form_link"><a href="#voucher" class="abdeen-basket-voucher-toggle">{% trans 'Add a voucher code' %}<span aria-hidden="true">+</span></a></p>
     <div id="voucher_form_container">
@@ -97,7 +97,6 @@
 
 {% block baskettotals %}
 <section class="abdeen-basket-summary" aria-labelledby="basket-summary-heading">
-    <p class="abdeen-basket-eyebrow">{% trans 'At a glance' %}</p>
     <h2 id="basket-summary-heading">{% trans 'Order summary' %}</h2>
     {# Scope the label override to this page; checkout keeps its own totals template. #}
     {% include 'oscar/basket/partials/summary_totals.html' with editable=1 %}
@@ -143,7 +142,7 @@
                 <div class="abdeen-basket-controls">
                     <div class="basket-line-actions">
                         <a class="btn abdeen-basket-move" href="#{{ form.move_to_basket.id_for_label }}" data-id="{{ forloop.counter0 }}" data-behaviours="move">{% trans 'Move to bag' %}</a>
-                        <a href="#{{ form.DELETE.id_for_label }}" data-id="{{ forloop.counter0 }}" data-behaviours="remove">{% trans 'Remove' %}<span class="sr-only"> — {{ product.get_title }}</span></a>
+                        <a href="#{{ form.DELETE.id_for_label }}" data-id="{{ forloop.counter0 }}" data-behaviours="remove">{% include 'oscar/partials/home/icon.html' with name='trash' %}<span class="sr-only">{% trans 'Remove' %} — {{ product.get_title }}</span></a>
                     </div>
                     <div class="abdeen-basket-checkboxes">
                         <label>{{ form.move_to_basket }} {% trans 'Move to bag' %}</label>

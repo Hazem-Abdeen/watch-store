@@ -32,10 +32,10 @@
                         <div class="abdeen-cart-quantity">
                             <button type="button" data-cart-step="-1" aria-label="{% trans 'Decrease quantity' %} — {{ product.get_title }}"{% if line.quantity <= 1 %} disabled{% endif %}>−</button>
                             <label class="sr-only" for="cart-quantity-{{ line.pk }}">{% trans 'Quantity' %} — {{ product.get_title }}</label>
-                            <input id="cart-quantity-{{ line.pk }}" type="number" name="{{ form.quantity.html_name }}" value="{{ line.quantity }}" min="1" step="1" required inputmode="numeric"{% if remaining != None %} max="{{ remaining }}" data-limit-message="{{ line.purchase_info.availability.limit_message }}"{% endif %} data-cart-quantity>
-                            <button type="button" data-cart-step="1"{% if remaining != None and line.quantity >= remaining %} disabled{% endif %} aria-label="{% trans 'Increase quantity' %} — {{ product.get_title }}">+</button>
+                            <input id="cart-quantity-{{ line.pk }}" type="number" name="{{ form.quantity.html_name }}" value="{{ line.quantity }}" min="1" step="1" readonly tabindex="-1" required inputmode="numeric"{% if remaining != None %} max="{{ remaining }}" data-limit-message="{{ line.purchase_info.availability.limit_message }}"{% endif %} data-cart-quantity>
+                            <button type="button" data-cart-step="1"{% if not form.can_increment or remaining != None and line.quantity >= remaining %} disabled{% endif %} aria-label="{% trans 'Increase quantity' %} — {{ product.get_title }}">+</button>
                         </div>
-                        <button class="abdeen-cart-remove" type="button" data-cart-remove="{{ form.DELETE.html_name }}" aria-label="{% trans 'Remove' %} — {{ product.get_title }}">{% trans 'Remove' %}</button>
+                        <button class="abdeen-cart-remove" type="button" data-cart-remove="{{ form.DELETE.html_name }}" aria-label="{% trans 'Remove' %} — {{ product.get_title }}">{% include 'oscar/partials/home/icon.html' with name='trash' %}</button>
                     </div>
                 </div>
             </article>

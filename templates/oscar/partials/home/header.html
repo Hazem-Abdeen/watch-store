@@ -1,7 +1,7 @@
 {% load home_images brand_navigation %}
 {% home_static "white" as day_logo %}
 {% header_logo_sizes compact_home_header as logo_sizes %}
-{% brand_navigation as brand_menu %}
+{% brand_navigation category as brand_menu %}
 <header class="abdeen-chrome abdeen-header{% if compact_home_header %} abdeen-header-compact{% endif %}{% if video_hero %} abdeen-film-header is-over-film{% endif %}" data-home-header>
     <div class="abdeen-shell abdeen-nav-row">
         <a class="abdeen-logo" href="{% url 'home' %}" aria-label="Abdeen Watches home">
@@ -15,15 +15,11 @@
                 <span class="abdeen-menu-close">{% include "oscar/partials/home/icon.html" with name="close" %}</span>
             </summary>
             <nav class="abdeen-menu-panel" aria-label="Mobile navigation">
-                <a href="{% url 'home' %}" {% if request.resolver_match.url_name == 'home' %}aria-current="page"{% endif %}>Home</a>
-                <a href="{% url 'catalogue:index' %}" {% if request.resolver_match.namespace == 'catalogue' %}aria-current="{% if request.resolver_match.url_name == 'index' %}page{% else %}true{% endif %}"{% endif %}>Shop</a>
-                {% include "oscar/partials/home/brand_navigation.html" with placement="mobile" %}
+                {% include "oscar/partials/home/navigation.html" with placement="mobile" %}
             </nav>
         </details>
         <nav class="abdeen-desktop-nav" aria-label="Main navigation">
-            <a href="{% url 'home' %}" {% if request.resolver_match.url_name == 'home' %}aria-current="page"{% endif %}>Home</a>
-            <a href="{% url 'catalogue:index' %}" {% if request.resolver_match.namespace == 'catalogue' %}aria-current="{% if request.resolver_match.url_name == 'index' %}page{% else %}true{% endif %}"{% endif %}>Shop</a>
-            {% include "oscar/partials/home/brand_navigation.html" with placement="desktop" %}
+            {% include "oscar/partials/home/navigation.html" with placement="desktop" %}
         </nav>
         <div class="abdeen-header-actions">
             {% include "oscar/partials/search/panel.html" %}

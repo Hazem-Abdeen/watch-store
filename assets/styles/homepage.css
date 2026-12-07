@@ -176,8 +176,8 @@
 .abdeen-bag-count { position: absolute; top: 1px; right: 1px; display: grid; place-items: center; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 50%; background: #171717; color: #fff; font-size: 9px; font-weight: 600; line-height: 1; pointer-events: none; }
 .abdeen-menu-panel { position: absolute; top: 100%; inset-inline: 0; padding: 16px 24px 24px; background: #fff; border-block: 1px solid #e5e5e5; box-shadow: 0 12px 20px #00000012; max-height: calc(100dvh - 76px); overflow-y: auto; }
 .abdeen-menu-panel { display: flex; flex-direction: column; }
-.abdeen-menu-panel > a { padding: 12px 0; border-bottom: 1px solid #f0f0f0; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .1em; }
-.abdeen-menu-panel > a[aria-current], .abdeen-desktop-nav a[aria-current] { text-decoration: underline; text-decoration-color: var(--abdeen-red); text-underline-offset: 8px; text-decoration-thickness: 1px; }
+.abdeen-menu-panel > a { display: flex; align-items: center; min-height: 44px; padding: 12px 0; border-bottom: 1px solid #f0f0f0; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .1em; }
+.abdeen-header :is(.abdeen-menu-panel, .abdeen-desktop-nav) > a:is([aria-current], :hover), .abdeen-header .abdeen-brands-trigger:is([aria-current], :hover) { text-decoration: underline; text-decoration-color: var(--abdeen-red); text-underline-offset: 8px; text-decoration-thickness: 1px; }
 .abdeen-menu-close { display: none; }
 .abdeen-mobile-menu[open] summary > .abdeen-icon { display: none; }
 .abdeen-mobile-menu[open] .abdeen-menu-close { display: inline-flex; }
@@ -305,7 +305,7 @@
     .abdeen-nav-row { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 24px; min-height: 88px; }
     .abdeen-nav-row > .abdeen-logo { width: 166px; }
     .abdeen-mobile-menu { display: none; }
-    .abdeen-desktop-nav { display: flex; align-items: center; justify-content: center; gap: 40px; }
+    .abdeen-desktop-nav { display: flex; align-items: center; justify-content: center; gap: clamp(16px, 2vw, 32px); }
     .abdeen-desktop-nav a { display: flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .1em; }
     .abdeen-desktop-nav a:hover { color: #737373; }
     .abdeen-header-actions { gap: 4px; }

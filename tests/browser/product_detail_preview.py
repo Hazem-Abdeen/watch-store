@@ -28,6 +28,13 @@ from config.urls import urlpatterns as storefront_urls
 
 Product = get_model('catalogue', 'Product')
 StockRecord = get_model('partner', 'StockRecord')
+# Give the disposable fixture predictable inventory on manual-stock catalogues too.
+stock_ids = list(Product.objects.filter(structure='standalone', images__isnull=False,
+                                        stockrecords__isnull=False).values_list('pk', flat=True).distinct()[:6])
+StockRecord.objects.filter(product_id__in=stock_ids[:5]).update(
+    availability_only=False, num_in_stock=1, num_allocated=0)
+StockRecord.objects.filter(product_id__in=stock_ids[5:]).update(
+    availability_only=False, num_in_stock=0, num_allocated=0)
 products = list(Product.objects.filter(structure='standalone', images__isnull=False,
                                       stockrecords__num_in_stock__gte=1).distinct()[:5])
 assert len(products) == 5, 'Browser QA needs five existing products with real images.'

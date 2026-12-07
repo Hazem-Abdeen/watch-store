@@ -1,5 +1,5 @@
 {% extends "oscar/layout.html" %}
-{% load static category_tags %}
+{% load static %}
 
 {% block title %}Watches in Jordan with Free Delivery | Abdeen Watches{% endblock %}
 {% block description %}Shop men's and women's watches online or visit Abdeen Watches in Aqaba. Enjoy free delivery across Jordan in 1–2 business days.{% endblock %}
@@ -22,8 +22,6 @@
             {% else %}
                 {% include "oscar/partials/home/hero.html" %}
             {% endif %}
-            {% category_tree depth=1 as collection_categories %}
-            {% include "oscar/partials/home/categories.html" with homepage_categories=collection_categories %}
             {% include "oscar/partials/home/brands.html" %}
             {% include "oscar/partials/home/best_sellers.html" %}
             {% include "oscar/partials/home/new_arrivals.html" %}

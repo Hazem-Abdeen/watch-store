@@ -19,8 +19,6 @@ fs.mkdirSync(screenshots, {recursive: true});
             assert.equal((await page.goto(origin + '/catalogue/')).status(), 200);
             await page.evaluate(() => document.fonts.ready);
             const tree = page.locator('.abdeen-category-navigation');
-            const gender = tree.locator('.abdeen-gender-filter');
-            const genderToggle = gender.locator('summary');
             const dialog = page.locator('[data-filter-dialog]');
             const trigger = page.locator('[data-filter-open]');
             const close = page.locator('[data-filter-close]');
@@ -117,15 +115,7 @@ fs.mkdirSync(screenshots, {recursive: true});
                 assert.equal(await dialog.isVisible(), false);
                 await open();
             }
-            assert.equal(await genderToggle.innerText(), 'Gender');
-            assert.equal(await gender.evaluate(el => el.open), false);
-            await genderToggle.click();
-            for (const name of ['Men', 'Women']) {
-                assert.equal(await gender.getByRole('link', {name, exact: true}).isVisible(), true);
-            }
-            await genderToggle.press('Space');
-            assert.equal(await gender.evaluate(el => el.open), false);
-            assert.equal(await gender.getByRole('link', {name: 'Men', exact: true}).isVisible(), false);
+            assert.equal(await tree.locator('.abdeen-gender-filter').count(), 0);
             const brandsToggle = page.getByRole('button', {name: 'Toggle Brands categories', exact:true});
             await brandsToggle.click();
             assert.equal(await tree.getByRole('link', {name: 'Casio', exact:true}).isVisible(), false);
@@ -153,16 +143,14 @@ fs.mkdirSync(screenshots, {recursive: true});
             assert.equal(await page.getByRole('button', {name:'Toggle Casio categories', exact:true}).getAttribute('aria-expanded'), 'true');
             await overflow();
             await page.screenshot({path: `${screenshots}/active-category-${width}.png`});
-            await genderToggle.press('Enter');
-            for (const name of ['Men', 'Women', 'Casio']) {
-                const link = tree.getByRole('link', {name, exact:true});
-                const url = await link.getAttribute('href');
-                await link.click();
-                await page.waitForURL(origin + url);
-                await open();
-                assert.equal(await tree.locator('[aria-current="page"]').textContent(), name);
-                assert.equal(await tree.locator('[aria-current="page"]').isVisible(), true);
-            }
+
+            const casioLink = tree.getByRole('link', {name:'Casio', exact:true});
+            const casioUrl = await casioLink.getAttribute('href');
+            await casioLink.click();
+            await page.waitForURL(origin + casioUrl);
+            await open();
+            assert.equal(await tree.locator('[aria-current="page"]').textContent(), 'Casio');
+            assert.equal(await tree.locator('[aria-current="page"]').isVisible(), true);
             const guy = tree.getByRole('link', {name: 'GUY LAROCHE', exact: true});
             const brandPath = await guy.getAttribute('href');
             await guy.click();
@@ -257,11 +245,7 @@ fs.mkdirSync(screenshots, {recursive: true});
         await page.goto(origin + '/catalogue/');
         assert.equal(await page.locator('.abdeen-browse-navigation').getAttribute('open'), null);
         await page.locator('.abdeen-browse-navigation > summary').click();
-        const gender = page.locator('.abdeen-gender-filter');
-        await gender.locator('summary').press('Enter');
-        assert.equal(await gender.getByRole('link', {name:'Women',exact:true}).isVisible(), true);
-        await gender.locator('summary').click();
-        assert.equal(await gender.evaluate(el => el.open), false);
+        assert.equal(await page.locator('.abdeen-gender-filter').count(), 0);
         assert.equal(await page.getByRole('link', {name:'G-SHOCK',exact:true}).isVisible(),true);
         await page.locator('#id_sort_by').selectOption('title-asc');
         await page.getByRole('button',{name:'Apply',exact:true}).click();

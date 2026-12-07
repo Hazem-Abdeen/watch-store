@@ -35,7 +35,7 @@ const origin = process.env.CATALOGUE_ORIGIN || 'http://127.0.0.1:8000';
                 const video = document.querySelector('.abdeen-film video');
                 return {
                     width: document.documentElement.scrollWidth, top: rect('#hero').top,
-                    height: rect('#hero').height, next: rect('#categories').top,
+                    height: rect('#hero').height, next: rect('#brands').top,
                     leftOffset: rect('.abdeen-film-cta').left - rect('header .abdeen-logo').left,
                     rightOffset: rect('.abdeen-film-sound').right - rect('header .abdeen-bag-link').right,
                     ctaClearance: rect('.abdeen-film-sound').left - rect('.abdeen-film-cta').right,

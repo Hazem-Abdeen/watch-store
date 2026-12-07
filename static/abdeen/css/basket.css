@@ -116,3 +116,25 @@
     .abdeen-basket-summary, .abdeen-basket-voucher { padding: 16px; }
     .abdeen-basket #basket_totals .price_color { font-size: 17px; }
 }
+.abdeen-basket [data-basket-step], .abdeen-basket.is-enhanced .abdeen-basket-update { display: none; }
+.abdeen-basket.is-enhanced .abdeen-basket-quantity { display: inline-flex; flex-wrap: nowrap; gap: 0; width: fit-content; align-self: start; border: 1px solid #ddd; border-radius: 6px; }
+.abdeen-basket.is-enhanced [data-basket-step] { display: grid; place-items: center; width: 36px; height: 40px; background: transparent; border: 0; border-radius: 5px; font-size: 17px; }
+.abdeen-basket [data-basket-step]:disabled { opacity: .32; }
+.abdeen-basket [data-basket-step]:enabled:hover { background: #f4f1ef; }
+.abdeen-basket.is-enhanced .abdeen-basket-quantity input { width: 30px; min-height: 36px; text-align: center; padding: 0; border: 0; appearance: textfield; }
+.abdeen-basket-quantity input::-webkit-inner-spin-button { appearance: none; }
+.abdeen-basket [data-behaviours="remove"] { justify-content: center; width: 40px; }
+.abdeen-basket.is-enhanced #basket_formset .abdeen-basket-controls { display: grid; grid-template-columns: auto auto; justify-content: start; align-items: center; gap: 4px 10px; }
+.abdeen-basket.is-enhanced #basket_formset .abdeen-basket-controls > :is(label, .error-block) { grid-column: 1 / -1; margin: 0; }
+.abdeen-basket.is-enhanced #basket_formset .basket-line-actions { margin: 0; }
+.abdeen-basket #basket_formset [data-behaviours="remove"] { width: 44px; border-radius: 6px; }
+.abdeen-basket #basket_formset [data-behaviours="remove"]:is(:hover, :focus-visible) { color: #ab1720; background: #fbefef; }
+.abdeen-basket #content_inner[aria-busy="true"] { opacity: .65; }
+.abdeen-basket-summary, .abdeen-basket-empty { background: linear-gradient(145deg,#faf9f7,#fff); }
+.abdeen-basket-voucher-toggle { border-top: 1px solid #eee; margin-top: 12px; }
+.abdeen-basket .abdeen-basket-checkout:hover { background: #a61620; border-color: #a61620; }
+.abdeen-basket-image { aspect-ratio: 4 / 5; }
+.abdeen-basket-product h3 { font-size: 15px; line-height: 1.45; }
+@media (prefers-reduced-motion: no-preference) {
+    .abdeen-basket :is(a,button), .abdeen-basket #content_inner { transition: background-color .16s, color .16s, opacity .16s; }
+}

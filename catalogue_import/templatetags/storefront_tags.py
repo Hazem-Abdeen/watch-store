@@ -188,23 +188,22 @@ def product_details(product):
 
 
 @register.simple_tag
-def catalogue_navigation_groups(categories, current_category_id):
-    """Nest Oscar's depth-ordered menu, keeping each branch with its root."""
-    gender = []
-    other = []
-    siblings_at_level = {}
-    gender_open = False
+def catalogue_sidebar_tree(categories):
+    """Keep non-gender branches of Oscar's depth-ordered category menu."""
+    roots = []
+    siblings_at_level = {0: roots}
     gender_slugs = dict(GENDER_CHOICES)
+    skip_branch = False
     for node in categories:
         level = node['level']
         if level == 0:
-            siblings_at_level[0] = gender if node.slug in gender_slugs else other
+            skip_branch = node.slug in gender_slugs
+        if skip_branch:
+            continue
         children = []
         siblings_at_level[level].append((node, children))
         siblings_at_level[level + 1] = children
-        if node.pk == current_category_id:
-            gender_open = siblings_at_level[0] is gender
-    return {'gender': gender, 'other': other, 'gender_open': gender_open}
+    return roots
 
 
 @register.simple_tag

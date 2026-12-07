@@ -1,16 +1,10 @@
 {% load category_tags i18n storefront_tags %}
 {% category_tree as tree_categories %}
-{% catalogue_navigation_groups tree_categories category.pk as groups %}
+{% catalogue_sidebar_tree tree_categories as nodes %}
 <nav class="abdeen-category-navigation" aria-label="{% trans 'Shop categories' %}">
     <a class="abdeen-all-watches" href="{% url 'catalogue:index' %}"{% if not category and not request.GET.q %} aria-current="page"{% endif %}>{% trans 'All watches' %}</a>
-    {% if groups.gender %}
-        <details class="abdeen-gender-filter"{% if groups.gender_open %} open{% endif %}>
-            <summary>{% trans 'Gender' %}</summary>
-            {% include "oscar/catalogue/partials/category_tree.html" with nodes=groups.gender %}
-        </details>
-    {% endif %}
-    {% if groups.other %}
-        {% include "oscar/catalogue/partials/category_tree.html" with nodes=groups.other %}
+    {% if nodes %}
+        {% include "oscar/catalogue/partials/category_tree.html" %}
     {% endif %}
 </nav>
 {% if has_facets %}

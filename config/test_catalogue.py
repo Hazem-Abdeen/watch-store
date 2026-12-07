@@ -164,7 +164,7 @@ class CataloguePresentationTests(ImageFixtureMedia, TestCase):
         self.assertNotIn('id="id_sort_by"', html)
         self.assertNotIn('facet_checkbox', html)
 
-    def test_sidebar_uses_real_gender_brand_and_descendant_links(self):
+    def test_gender_links_move_to_header_and_brand_descendants_stay_in_sidebar(self):
         men = Category.add_root(name='Men', slug='men')
         sport = men.add_child(name='Sport')
         straps = Category.add_root(name='Straps', slug='straps')
@@ -175,14 +175,10 @@ class CataloguePresentationTests(ImageFixtureMedia, TestCase):
         context['category'] = gshock
         html = self.render(context, template='oscar/catalogue/category.html')
         navigation = html.split('<nav class="abdeen-category-navigation"', 1)[1].split('</nav>', 1)[0]
-        gender = navigation.split('<details class="abdeen-gender-filter">', 1)[1].split('</details>', 1)[0]
-        self.assertInHTML('<summary>Gender</summary>', gender, count=1)
         for category in (men, sport, women):
-            self.assertIn(f'href="{category.get_absolute_url()}"', gender)
-            self.assertEqual(navigation.count(f'href="{category.get_absolute_url()}"'), 1)
+            self.assertNotIn(f'href="{category.get_absolute_url()}"', navigation)
         for category in (self.root, casio, gshock, straps):
             self.assertIn(f'href="{category.get_absolute_url()}"', navigation)
-            self.assertNotIn(f'href="{category.get_absolute_url()}"', gender)
         self.assertIn(f'href="{gshock.get_absolute_url()}" aria-current="page"', navigation)
         self.assertIn(f'aria-controls="shop-category-{casio.pk}"', navigation)
         self.assertIn(f'<ul id="shop-category-{casio.pk}">', navigation)
@@ -190,8 +186,7 @@ class CataloguePresentationTests(ImageFixtureMedia, TestCase):
         self.assertIn('id="shop-by-heading">Shop by</h2>', html)
         context['category'] = sport
         html = self.render(context, template='oscar/catalogue/category.html')
-        active_gender = html.split('<details class="abdeen-gender-filter" open>', 1)[1].split('</details>', 1)[0]
-        self.assertIn(f'href="{sport.get_absolute_url()}" aria-current="page"', active_gender)
+        self.assertEqual(html.count(f'href="{men.get_absolute_url()}" aria-current="true">Men</a>'), 2)
 
     def test_sidebar_keeps_other_real_roots_and_hides_non_menu_categories(self):
         other = Category.add_root(name='Accessories', slug='accessories')

@@ -121,7 +121,10 @@ class BrandNavigationTests(BrandCatalogueFixtures, TestCase):
             with self.subTest(field=field):
                 setattr(self.root, field, field == 'exclude_from_menu')
                 self.root.save()
-                self.assertEqual(brand_navigation(), {'brands': [], 'url': None})
+                menu = brand_navigation()
+                self.assertIsNone(menu['url'])
+                self.assertEqual(menu['brands'], [])
+                self.assertIn('men', menu['direct'])
                 setattr(self.root, field, field != 'exclude_from_menu')
                 self.root.save()
 
@@ -129,12 +132,15 @@ class BrandNavigationTests(BrandCatalogueFixtures, TestCase):
         self.root.get_descendants().delete()
         with self.assertNumQueries(1):
             menu = brand_navigation()
-        self.assertEqual(menu, {'brands': [], 'url': self.root.get_absolute_url()})
+        self.assertEqual(menu['brands'], [])
+        self.assertEqual(menu['url'], self.root.get_absolute_url())
         html = render_to_string('oscar/partials/home/brand_navigation.html', {'brand_menu': menu})
         self.assertIn('No brands available yet.', html)
         self.root.delete()
         with self.assertNumQueries(1):
-            self.assertEqual(brand_navigation(), {'brands': [], 'url': None})
+            menu = brand_navigation()
+        self.assertIsNone(menu['url'])
+        self.assertEqual(menu['brands'], [])
 
     def test_public_variants_can_supply_parent_gender(self):
         parent = Product.objects.create(title='Parent', product_class=self.watch, structure=Product.PARENT)

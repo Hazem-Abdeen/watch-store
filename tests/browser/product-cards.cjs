@@ -17,7 +17,7 @@ fs.mkdirSync(screenshots, {recursive: true});
    const errors = [];
    page.on('pageerror', error => errors.push(error.message));
    assert.equal((await page.goto(origin)).status(), 200);
-   const categoryLinks = await page.locator('.abdeen-category-card').evaluateAll(els => els.map(el => el.getAttribute('href')));
+   const categoryLinks = await page.locator('.abdeen-desktop-nav > a').filter({hasText: /^(Men|Women)$/}).evaluateAll(els => els.map(el => el.getAttribute('href')));
    assert.ok(categoryLinks.length);
    async function checkGrid(selector, columns, label) {
     const grid = page.locator(selector);

@@ -18,6 +18,16 @@ Basket = get_model('basket', 'Basket')
 
 
 class BasketLineForm(OscarLineForm):
+    @property
+    def can_increment(self):
+        try:
+            quantity = self.instance.quantity + 1
+            self.check_max_allowed_quantity(quantity)
+            self.check_permission(quantity)
+        except forms.ValidationError:
+            return False
+        return True
+
     def check_max_allowed_quantity(self, qty):
         line = self.instance
         if not line.stockrecord or not line.stockrecord.availability_only:

@@ -144,6 +144,10 @@ document.addEventListener('invalid', validatePurchaseInput, true);
         if (!removeName && !form.reportValidity()) return;
         const data = new FormData(form);
         if (removeName) data.set(removeName, 'on');
+        if (trigger.matches('[data-cart-step]')) {
+            const input = trigger.closest('[data-cart-line]').querySelector('[data-cart-quantity]');
+            data.set(input.name, input.valueAsNumber + Number(trigger.dataset.cartStep));
+        }
         const lineId = trigger.closest('[data-cart-line]')?.dataset.cartLine;
         const selector = trigger.matches('[data-cart-quantity]') ? '[data-cart-quantity]'
             : trigger.matches('[data-cart-step]') ? `[data-cart-step="${trigger.dataset.cartStep}"]` : '[data-cart-remove]';
@@ -203,8 +207,6 @@ document.addEventListener('invalid', validatePurchaseInput, true);
         const step = event.target.closest('[data-cart-step]');
         const remove = event.target.closest('[data-cart-remove]');
         if (step) {
-            const input = step.closest('[data-cart-line]').querySelector('[data-cart-quantity]');
-            if (Number(step.dataset.cartStep) > 0) input.stepUp(); else input.stepDown();
             update(step.closest('form'), step);
         } else if (remove) update(remove.closest('form'), remove, remove.dataset.cartRemove);
     });

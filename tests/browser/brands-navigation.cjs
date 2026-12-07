@@ -47,6 +47,8 @@ const geometry = page => page.evaluate(() => {
             if (mobile) await main.tap();
             assert.equal(await nav.getByRole('link', {name:'Shop',exact:true}).getAttribute('href'), '/catalogue/');
             assert.equal(await nav.getByRole('link', {name:'Home',exact:true}).getAttribute('href'), '/');
+            const labels = await nav.locator(':scope > a, :scope > details > summary').allTextContents();
+            assert.deepEqual(labels.map(label => label.trim()), ['Home', 'Shop', 'Men', 'Women', 'Brands', 'Accessories']);
             await trigger.focus();
             await page.keyboard.press('Enter');
             await openState(page, menu, true);

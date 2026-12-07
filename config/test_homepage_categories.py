@@ -1,10 +1,8 @@
 """Homepage collection cards and their catalogue photographs."""
-import re
 
 from django.template.loader import render_to_string
-from django.test import TestCase, override_settings
+from django.test import TestCase
 from django.urls import reverse
-from django.utils.html import strip_tags
 from oscar.core.loading import get_model
 
 
@@ -19,22 +17,12 @@ class HomepageCategoryPresentationTests(TestCase):
         cls.women = Category.add_root(name='Women', slug='women')
         cls.men = Category.add_root(name='Men', slug='men')
 
-    @override_settings(MEDIA_URL='/store-media/')
-    def test_homepage_pairs_real_collection_links_with_catalogue_photos(self):
+    def test_homepage_offers_gender_links_in_navigation_without_a_showcase(self):
         response = self.client.get(reverse('home'))
-        cards = re.findall(r'<a class="abdeen-category-card".*?</a>', response.content.decode(), re.S)
-        self.assertEqual(len(cards), 2)
-        photos = set()
-        for card, category in zip(cards, (self.men, self.women)):
-            self.assertIn(f'href="{category.get_absolute_url()}"', card)
-            heading = f"{category.name}'s Watches"
-            self.assertIn(f'id="category-title-{category.pk}">{heading}</h3>', card)
-            self.assertEqual(' '.join(strip_tags(card).split()), f'{heading} Explore Collection')
-            photo, = re.findall(r'<img src="(/store-media/[^"]+)"', card)
-            photos.add(photo)
-            self.assertEqual(self.client.get(category.get_absolute_url()).status_code, 200)
-        self.assertEqual(len(photos), 2)
-        self.assertIn(self.other, response.context['homepage_categories'])
+        self.assertNotContains(response, 'Shop by Gender')
+        self.assertNotContains(response, 'id="categories"')
+        for category in (self.men, self.women):
+            self.assertContains(response, f'href="{category.get_absolute_url()}">{category.name}</a>')
         for section in ('brands', 'best-sellers', 'new-arrivals'):
             self.assertContains(response, f'id="{section}"')
 

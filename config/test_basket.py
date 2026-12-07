@@ -209,6 +209,7 @@ class BasketPresentationTests(TestCase):
         self.client.force_login(self.user)
         self.client.get(self.url)
         line = self.add()
+        self.assertNotContains(self.client.get(self.url), "Save for later")
         response = self.update(1, **{'form-0-save_for_later': 'on'})
         self.assertIn('Saved for later', response.json()['content_html'])
         line.refresh_from_db()
