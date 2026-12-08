@@ -10,9 +10,9 @@
 {% block title %}{{ shop_name }}{% if shop_tagline %} - {{ shop_tagline }}{% endif %}{% endblock %}
 
 {% block favicon %}
-    {% with favicon_version="2459f4f1" %}
-        <link rel="icon" type="image/x-icon" sizes="16x16 32x32 48x48" href="{% static 'abdeen/images/favicon.ico' %}?v={{ favicon_version }}">
-        <link rel="icon" type="image/png" sizes="32x32" href="{% static 'abdeen/images/favicon.png' %}?v={{ favicon_version }}">
-        <link rel="apple-touch-icon" sizes="180x180" href="{% static 'abdeen/images/apple-touch-icon.png' %}?v={{ favicon_version }}">
-    {% endwith %}
+    {# Use the original collected filenames so favicon URLs stay stable across releases. #}
+    {% get_static_prefix as static_prefix %}
+    <link rel="icon" type="image/png" sizes="96x96" href="{{ static_prefix }}abdeen/images/favicon-96x96.png">
+    <link rel="icon" type="image/x-icon" sizes="16x16 32x32 48x48 96x96" href="{{ static_prefix }}abdeen/images/favicon.ico">
+    <link rel="apple-touch-icon" sizes="180x180" href="{{ static_prefix }}abdeen/images/apple-touch-icon.png">
 {% endblock %}
