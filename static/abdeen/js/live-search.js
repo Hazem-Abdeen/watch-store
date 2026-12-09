@@ -75,6 +75,10 @@ document.querySelectorAll('[data-suggestions-url]').forEach((panel) => {
     }
 
     input.addEventListener('input', search);
+    form.addEventListener('submit', () => {
+        clearTimeout(timer);
+        request?.abort();
+    });
     // Mobile keyboards can reduce the visual viewport without changing 100dvh.
     const viewport = window.visualViewport;
     function fitPanel() {

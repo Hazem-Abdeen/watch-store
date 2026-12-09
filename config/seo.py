@@ -5,8 +5,12 @@ from urllib.parse import urlsplit
 from django.conf import settings
 from django.contrib.flatpages.models import FlatPage
 from django.contrib.sitemaps import Sitemap
-from django.http import HttpResponse
+from django.db import transaction
+from django.http import HttpResponse, JsonResponse
+from django.template.loader import render_to_string
 from django.urls import Resolver404, resolve, reverse
+from django.views.decorators.cache import cache_control
+from django.views.decorators.http import require_safe
 from oscar.core.loading import get_model
 
 from catalogue_import.legacy import public_detail_products
@@ -65,3 +69,31 @@ def robots_txt(request):
     lines = ['User-agent: *', *(f'Disallow: /{root}/' for root in PRIVATE_ROOTS),
              '', f'Sitemap: {PUBLIC_ORIGIN}{reverse("storefront-sitemap")}', '']
     return HttpResponse('\n'.join(lines), content_type='text/plain; charset=utf-8')
+
+
+@transaction.non_atomic_requests
+@require_safe
+@cache_control(public=True, max_age=3600)
+def llms_txt(request):
+    content = render_to_string('llms.txt', {'origin': PUBLIC_ORIGIN})
+    return HttpResponse(content, content_type='text/plain; charset=utf-8')
+
+
+@transaction.non_atomic_requests
+@require_safe
+@cache_control(public=True, max_age=3600)
+def ard_manifest(request):
+    catalogue = {
+        'identifier': f'urn:air:{PUBLIC_HOST}:catalogue',
+        'displayName': 'Abdeen Watches catalogue',
+        'type': 'text/html',
+        'url': PUBLIC_ORIGIN + reverse('catalogue:index'),
+        'description': 'Browse watches or search the catalogue by brand or model reference.',
+        'representativeQueries': [
+            'Which watches does Abdeen Watches carry?',
+            'Where can I look up a watch by its model reference?',
+            'How can I find watches from a particular brand?',
+        ],
+        'trustManifest': {'identity': PUBLIC_ORIGIN},
+    }
+    return JsonResponse({'entries': [catalogue]})

@@ -1,3 +1,5 @@
+{% load storefront_display_tags %}
+{% webmcp_search_enabled as agent_search %}
 <details class="abdeen-search" data-header-panel data-suggestions-url="{% url 'product-suggestions' %}">
     <summary class="abdeen-icon-button" aria-label="Search products" aria-controls="header-search-panel">
         {% include "oscar/partials/home/icon.html" with name="search" %}
@@ -9,9 +11,11 @@
                 {% include "oscar/partials/home/icon.html" with name="close" %}
             </button>
         </div>
-        <form class="abdeen-search-field" role="search" method="get" action="{% url 'catalogue:index' %}">
+        <form class="abdeen-search-field" role="search" method="get" action="{% url 'catalogue:index' %}"
+              {% if agent_search %}toolname="search_products" tooldescription="Search the public Abdeen Watches catalogue and open the matching products." toolautosubmit{% endif %}>
             <button type="submit" aria-label="Submit search">{% include "oscar/partials/home/icon.html" with name="search" %}</button>
             <input type="search" name="q" aria-label="Search products" placeholder="Search watches..."
+                   {% if agent_search %}toolparamdescription="A product name, brand or model reference." pattern="^(?=[\s\S]*\S)[\s\S]{1,255}$"{% endif %}
                    autocomplete="off" enterkeyhint="search" maxlength="255" value="{{ request.GET.q }}" required>
             <button type="button" data-search-clear aria-label="Clear search" hidden>
                 {% include "oscar/partials/home/icon.html" with name="close" %}

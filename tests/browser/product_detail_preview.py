@@ -15,6 +15,7 @@ with sqlite3.connect(f'file:{settings.DATABASES["default"]["NAME"]}?mode=ro', ur
     with sqlite3.connect(preview_db) as target:
         source.backup(target)
 settings.DATABASES['default']['NAME'] = preview_db
+settings.HAYSTACK_CONNECTIONS['default']['PATH'] = str(Path(preview_directory.name) / 'index')
 settings.ROOT_URLCONF = __name__
 
 import django
@@ -62,6 +63,25 @@ get_model('catalogue', 'ProductImage').objects.create(
 )
 reference = roles['unavailable']
 roles['unavailable'] = Product.objects.create(title=reference.title, product_class=reference.product_class)
+
+# Public offer edge cases for the native WebMCP browser test.
+for role in ('sale', 'to_order', 'missing_price', 'parent'):
+    product = Product.objects.create(
+        title=f'Example {role} watch', product_class=reference.product_class,
+        structure=Product.PARENT if role == 'parent' else Product.STANDALONE,
+    )
+    get_model('catalogue', 'ProductImage').objects.create(
+        product=product, original=reference.primary_image().original.name,
+    )
+    if role in ('sale', 'to_order'):
+        StockRecord.objects.create(
+            product=product, partner=reference.stockrecords.first().partner,
+            partner_sku=f'QA-{role}', price_currency='JOD', price=95,
+            regular_price=120 if role == 'sale' else None,
+            num_in_stock=2 if role == 'sale' else None,
+            availability_only=role == 'to_order', is_available=role == 'to_order',
+        )
+    roles[role] = product
 
 def fixture(request):
     role = request.GET.get('role')

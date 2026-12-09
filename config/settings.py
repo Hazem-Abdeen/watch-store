@@ -224,6 +224,10 @@ USE_TZ = True
 
 # Initial state for the bundled film when migration 0003 runs. Editors manage playback thereafter.
 HOMEPAGE_HERO_MODE = os.environ.get('HOMEPAGE_HERO_MODE', 'video')
+ABDEEN_WEBMCP_SEARCH_ENABLED = os.environ.get('ABDEEN_WEBMCP_SEARCH_ENABLED', 'true').strip().lower() == 'true'
+ABDEEN_WEBMCP_PRODUCT_DETAILS_ENABLED = (
+    os.environ.get('ABDEEN_WEBMCP_PRODUCT_DETAILS_ENABLED', 'true').strip().lower() == 'true'
+)
 
 STATIC_URL = '/static/'
 STATICFILES_DIRS = [BASE_DIR / 'static']

@@ -67,6 +67,26 @@ class ProductDetailTests(TestCase):
         self.assertEqual(response.status_code, 200)
         return response
 
+    @override_settings(ABDEEN_WEBMCP_PRODUCT_DETAILS_ENABLED=True)
+    def test_product_tool_marker_uses_only_the_public_product_schema(self):
+        self.assertContains(self.detail(), 'data-webmcp-product', count=1)
+        for name in ('home', 'catalogue:index', 'basket:summary', 'customer:login'):
+            self.assertNotContains(self.client.get(reverse(name)), 'data-webmcp-product')
+        self.product.is_public = False
+        self.product.save()
+        self.user.is_staff = True
+        self.user.save()
+        self.client.force_login(self.user)
+        self.assertNotContains(self.detail(), 'data-webmcp-product')
+
+    @override_settings(ABDEEN_WEBMCP_PRODUCT_DETAILS_ENABLED=False, ABDEEN_WEBMCP_SEARCH_ENABLED=True)
+    def test_disabling_product_tool_preserves_schema_search_and_purchase_form(self):
+        response = self.detail()
+        self.assertNotContains(response, 'data-webmcp-product')
+        self.assertContains(response, 'type="application/ld+json"', count=1)
+        self.assertContains(response, 'toolname="search_products"', count=1)
+        self.assertContains(response, 'id="add_to_basket_form"', count=1)
+
     def test_shared_chrome_real_gallery_price_breadcrumbs_and_metadata(self):
         response = self.detail()
         for text in ['data-home-header', 'abdeen-footer', 'abdeen/css/product-detail.css',

@@ -104,6 +104,40 @@ PostgreSQL; expose only the intended Nginx HTTP/HTTPS ports. Never copy a client
 
 ## Startup commands for a later authorized deployment
 
+### ARD discovery on the HTTPS storefront
+
+The public HTML head links to `/.well-known/ard.json`. The existing catch-all
+Django proxy serves this path unless a static, dotfile, or ACME location takes
+precedence. In that case add the following exact location to the storefront's
+HTTPS server, using the same upstream and proxy headers as its application location.
+Keep the existing HTTP certificate challenge handler for `/.well-known/acme-challenge/`.
+
+```nginx
+location = /.well-known/ard.json {
+    proxy_pass http://127.0.0.1:8001;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Real-IP $remote_addr;
+}
+```
+
+At rollout, run `nginx -t`, check certificate renewal with the site's ACME
+client dry run, and verify the canonical HTTPS manifest returns 200,
+`application/json`, public caching and no cookie. The catalogue URL in the
+entry must resolve directly to public HTML.
+
+The local validation used JSON Schema Draft 2020-12, selecting
+`#/$defs/ArdManifest` inside the official entry schema at revision
+`03063a3c15a16ddf26e9772211b73fec1883590a`
+(SHA-256 `b97545500e1d4f2771ac71e7d00b5065d66b552e688c68788fac8bb1692f4109`).
+Lighthouse checks the discovery locations and manifest contents. Its media-type
+check can warn about `text/html`, the actual type of the catalogue.
+[Pinned schema](https://github.com/ards-project/ard-spec/blob/03063a3c15a16ddf26e9772211b73fec1883590a/spec/schemas/ard-entry.schema.json) ·
+[Lighthouse ARD audit](https://github.com/GoogleChrome/lighthouse/blob/main/core/audits/agentic/ard-schema.js)
+
+### Application startup
+
 ```bash
 # On the server in its own virtualenv, after review:
 .venv/bin/python -m pip install -r requirements.txt
@@ -205,3 +239,56 @@ Reference: Django's [deployment checklist](https://docs.djangoproject.com/en/5.2
 and [PostgreSQL requirements](https://docs.djangoproject.com/en/5.2/ref/databases/#postgresql-notes).
 
 For releases that introduce or rebuild catalogue WebP previews, follow the [product image deployment and backfill commands](product-image-optimization.md).
+
+## Agentic browsing release on an existing installation
+
+Use the installed storefront service, its existing TLS configuration and its production environment file. This release changes Django routes, templates and two existing JavaScript files. It needs `collectstatic`. The diff introduces no migrations, index changes, dependencies or Tailwind classes.
+
+### Enable the Chrome trial
+
+1. Sign in to the Chrome Origin Trials console, open **WebMCP**, choose **Register**, and enter `https://abdeenwatches.com` as the web origin. Select first-party usage, leave subdomain matching off for the apex storefront, accept the terms and copy the issued token. Register a separate HTTPS staging origin if it needs an unflagged trial. ChromeStatus records desktop experimentation from M149 with an extension through M162. Check the issued token's expiry and the console before each renewal. [WebMCP trial](https://developer.chrome.com/origintrials/#/view_trial/4163014905550602241) · [ChromeStatus](https://chromestatus.com/feature/5117755740913664)
+2. In the canonical TLS virtual host, deliver the following response header on the HTML pages that expose tools. Replace the placeholder with the issued token. Put the directive alongside the existing effective `add_header` directives so Nginx header inheritance preserves security headers, including HSTS. If an HTML location defines its own headers, include the trial header there too. [Chrome token integration](https://developer.chrome.com/docs/web-platform/origin-trials)
+
+   ```nginx
+   add_header Origin-Trial "PASTE_ISSUED_FIRST_PARTY_TOKEN_HERE" always;
+   ```
+3. Use the exact ARD proxy location above only if the catch-all does not reach Django. Preserve the existing HTTP `/.well-known/acme-challenge/` handler. The registration token applies to browser tools. The discovery documents work independently.
+4. For a selective rollout, set `ABDEEN_WEBMCP_SEARCH_ENABLED` and `ABDEEN_WEBMCP_PRODUCT_DETAILS_ENABLED` independently to `true` or `false` in the service environment. Both default to `true`. Restart the application after changes and invalidate any cached storefront HTML containing stale annotations.
+
+### Release commands
+
+After review and merge, run in Bash as the existing deploy account. Enter the installed unit and reviewed commit ID when prompted. Supply the production environment to the unit as in the existing deployment. Install the reviewed Nginx configuration before its syntax check.
+
+```bash
+set -euo pipefail
+read -r -p 'Installed storefront systemd unit: ' abdeen_web_unit
+read -r -p 'Reviewed production commit ID: ' abdeen_release
+abdeen_checkout=$(systemctl show -p WorkingDirectory --value "$abdeen_web_unit")
+test -f "$abdeen_checkout/manage.py"
+cd "$abdeen_checkout"
+test "$(git branch --show-current)" = main
+test -z "$(git status --porcelain)"
+git fetch origin main
+git merge-base --is-ancestor "$abdeen_release" origin/main
+git merge --ff-only "$abdeen_release"
+test "$(git rev-parse HEAD)" = "$(git rev-parse "${abdeen_release}^{commit}")"
+set -a
+. /etc/abdeen/production.env
+set +a
+export DJANGO_SETTINGS_MODULE=config.settings_production
+.venv/bin/python manage.py check --deploy
+sudo nginx -t
+.venv/bin/python manage.py collectstatic --noinput
+sudo systemctl restart "$abdeen_web_unit"
+systemctl is-active "$abdeen_web_unit"
+sudo systemctl reload nginx
+# On a Certbot-managed host, exercise the installed renewal configuration.
+sudo certbot renew --dry-run
+origin=https://abdeenwatches.com
+curl -fsS -D - "$origin/llms.txt"
+curl -fsS -D - "$origin/.well-known/ard.json"
+curl -fsS -D - -o /dev/null "$origin/catalogue/"
+curl -fsS "$origin/catalogue/" | grep 'rel="ard"'
+```
+
+Expect direct 200 discovery responses, the correct text/JSON media types, public one-hour caching and no Set-Cookie. Check the catalogue HTML response for the issued Origin-Trial header. In an unflagged, eligible Chrome build, verify **Application → Frames → top → Origin Trials** reports a valid WebMCP token. Inspect search on the catalogue, both tools on a public product, and neither on basket and login. Complete an ordinary search on production-like Safari. On rollback, disable the affected tool, restart the same unit and refresh any HTML caches. Pin and redeploy the prior reviewed release with its matching static assets if a code rollback is required.

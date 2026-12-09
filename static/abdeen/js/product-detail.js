@@ -101,3 +101,61 @@ document.querySelectorAll("[data-detail-gallery]").forEach((gallery) => {
         });
     });
 });
+
+// Only the server's public, canonical Product JSON-LD receives this marker.
+(async function registerProductDetails() {
+    const context = document.modelContext;
+    if (typeof context?.registerTool !== 'function') return;
+    const source = document.head.querySelector('script[type="application/ld+json"][data-webmcp-product]');
+    if (!source || source.dataset.webmcpProduct === 'registered') return;
+
+    // Reserve the registration before awaiting Chrome (including duplicate script loads).
+    source.dataset.webmcpProduct = 'registered';
+    try {
+        const product = JSON.parse(source.textContent);
+        const canonical = document.head.querySelector('link[rel="canonical"]')?.href;
+        if (product['@type'] !== 'Product' || !canonical || product.url !== canonical) return;
+        const details = {
+            name: product.name,
+            brand: product.brand?.name,
+            sku: product.sku,
+            url: canonical,
+            image: product.image,
+            note: 'Pricing and availability reflect the currently rendered product page.',
+        };
+        const offer = product.offers;
+        if (offer?.['@type'] === 'Offer') {
+            details.price = offer.price;
+            details.currency = offer.priceCurrency;
+            const availability = {
+                'https://schema.org/InStock': 'In stock',
+                'https://schema.org/OutOfStock': 'Out of stock',
+                'https://schema.org/LimitedAvailability': 'Available to order; availability confirmed before dispatch',
+            };
+            details.availability = availability[offer.availability];
+            const regular = offer.priceSpecification;
+            if (regular?.priceType === 'https://schema.org/StrikethroughPrice' &&
+                regular.priceCurrency === offer.priceCurrency) {
+                details.regularPrice = regular.price;
+                const badge = document.querySelector('.abdeen-detail-pricing [data-discount-percent]');
+                if (badge) details.discountPercent = Number(badge.dataset.discountPercent);
+            }
+        }
+        const result = JSON.stringify(details);
+        await context.registerTool({
+            name: 'get_product_details',
+            description: 'Read the public details of the watch or product shown on this page. Prices and availability reflect this page.',
+            inputSchema: {type: 'object', properties: {}, additionalProperties: false},
+            annotations: {readOnlyHint: true, untrustedContentHint: true},
+            execute(input = {}) {
+                if (!input || typeof input !== 'object' || Array.isArray(input) || Object.keys(input).length) {
+                    throw new TypeError('This tool takes no arguments.');
+                }
+                return result;
+            },
+        });
+    } catch {
+        // Registration is optional. The native product page remains usable.
+        source.dataset.webmcpProduct = '';
+    }
+})();

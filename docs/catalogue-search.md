@@ -137,3 +137,23 @@ added.
 
 The generated `var/whoosh_index/` is also present locally; it is rebuildable and
 intentionally untracked. Other pre-existing working-tree changes are unrelated.
+
+## Declarative WebMCP catalogue search
+
+The shared header exposes `search_products` on the home page, catalogue index
+and public product and category pages. Its only argument is the required string
+`q` (1–255 characters, including at least one non-whitespace character).
+Chrome submits the existing GET form to the catalogue. The browser supplies the
+tool schema from the HTML attributes and performs the navigation.
+
+The setting defaults to enabled. Set `ABDEEN_WEBMCP_SEARCH_ENABLED=false` in
+the Django environment and restart the application to remove the annotations.
+For a local browser check, enable **WebMCP for testing** at
+`chrome://flags/#enable-webmcp-testing` and restart Chrome. For unflagged browsers
+participating in the experiment, the production HTTPS origin needs a valid Chrome
+origin-trial token. Manage that token at deployment. [Chrome WebMCP availability](https://developer.chrome.com/docs/ai/webmcp) · [Declarative API](https://developer.chrome.com/docs/ai/webmcp/declarative-api)
+
+With the local storefront running, execute `node tests/browser/webmcp-search.cjs`
+using the existing Playwright setup. The test uses native tool discovery and
+invocation in Chrome 155+, checks invalid inputs, counts navigation and
+autocomplete requests, and compares ordered results with manual submission.

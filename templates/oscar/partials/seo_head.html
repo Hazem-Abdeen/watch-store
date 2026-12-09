@@ -1,3 +1,4 @@
+{% if show_ard %}<link rel="ard" type="application/json" href="{% url 'ard-manifest' %}">{% endif %}
 {% if canonical %}<link rel="canonical" href="{{ canonical }}">{% endif %}
 {% if noindex %}<meta name="robots" content="noindex,follow">{% endif %}
-{% if product_json %}<script type="application/ld+json">{{ product_json }}</script>{% endif %}
+{% if product_json %}<script type="application/ld+json"{% if enable_product_tool %} data-webmcp-product{% endif %}>{{ product_json }}</script>{% endif %}

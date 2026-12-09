@@ -24,9 +24,11 @@ from .homepage import HomepageView
 from .cart import CartDrawerView
 from .search.suggestions import product_suggestions
 from . import legacy_urls
-from .seo import StorefrontSitemap, robots_txt
+from .seo import StorefrontSitemap, ard_manifest, llms_txt, robots_txt
 
 urlpatterns = [
+    path('.well-known/ard.json', ard_manifest, name='ard-manifest'),
+    path('llms.txt', llms_txt, name='llms-txt'),
     path('robots.txt', robots_txt, name='robots'),
     path('sitemap.xml', sitemap, {'sitemaps': {'storefront': StorefrontSitemap}}, name='storefront-sitemap'),
     path('admin/', admin.site.urls),

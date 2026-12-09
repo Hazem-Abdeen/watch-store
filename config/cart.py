@@ -121,6 +121,12 @@ class MergeRejected(Exception):
 
 
 class BasketMiddleware(OscarBasketMiddleware):
+    def __call__(self, request):
+        # Oscar's strategy reads request.user, which would vary discovery documents by cookie.
+        if request.path_info in ('/llms.txt', '/.well-known/ard.json'):
+            return self.get_response(request)
+        return super().__call__(request)
+
     def merge_baskets(self, master, slave):
         # Let Oscar decide which line quantities survive a merge. Validate the
         # actual result in a savepoint so a rejected merge preserves both bags.

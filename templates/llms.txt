@@ -1,0 +1,21 @@
+# Abdeen Watches
+
+> Abdeen Watches sells men's and women's watches online and in its shops in Aqaba, Jordan.
+
+## Catalogue and collections
+
+- [Watch catalogue]({{ origin }}{% url 'catalogue:index' %})
+- [Shop by brand]({{ origin }}{% url 'home' %}#brands)
+- [Best sellers]({{ origin }}{% url 'home' %}#best-sellers)
+- [New arrivals]({{ origin }}{% url 'home' %}#new-arrivals)
+
+## Delivery and stores
+
+Delivery across Jordan is free. Estimated delivery time is 1–2 business days.
+
+- [Delivery information]({{ origin }}{% url 'home' %}#why-choose)
+- [Visit the Aqaba shops]({{ origin }}{% url 'home' %}#offers)
+
+## Site index
+
+- [Public storefront sitemap]({{ origin }}{% url 'storefront-sitemap' %})

@@ -2,6 +2,7 @@ import json
 from urllib.parse import urlencode, urljoin
 
 from django import template
+from django.conf import settings
 from django.urls import reverse
 from django.utils.html import strip_tags
 from django.utils.safestring import mark_safe
@@ -143,11 +144,17 @@ def storefront_seo(context):
     elif name.startswith('catalogue:reviews-') and not feature_visible(context, 'reviews'):
         return {'noindex': True}
     else:
-        return {'noindex': request.path.strip('/').split('/')[0] in PRIVATE_ROOTS or bool(context.get('flatpage'))}
+        noindex = request.path.strip('/').split('/')[0] in PRIVATE_ROOTS or bool(context.get('flatpage'))
+        return {'noindex': noindex, 'show_ard': not noindex and name.startswith(('offer:', 'catalogue:reviews-'))}
     if keys:
-        return {'noindex': True}
+        return {'noindex': True, 'show_ard': True}
     url = PUBLIC_ORIGIN + path
-    return {'canonical': url + ('?' + urlencode(params) if params else ''), 'product_json': schema}
+    return {
+        'canonical': url + ('?' + urlencode(params) if params else ''),
+        'product_json': schema,
+        'enable_product_tool': settings.ABDEEN_WEBMCP_PRODUCT_DETAILS_ENABLED,
+        'show_ard': True,
+    }
 
 
 @register.simple_tag
