@@ -106,6 +106,24 @@ class ProductionSettingsTests(SimpleTestCase):
             with self.subTest(change=change), self.assertRaises(ImproperlyConfigured):
                 profile(**change)
 
+    def test_password_reset_host_must_be_explicitly_allowed(self):
+        self.assertEqual(profile()['ABDEEN_PASSWORD_RESET_HOST'], '')
+        self.assertEqual(profile(DJANGO_PASSWORD_RESET_HOST='EXAMPLE.COM')['ABDEEN_PASSWORD_RESET_HOST'], 'example.com')
+        for host in ['https://example.com', 'shop.example.com', 'example.com:443', '.example.com']:
+            with self.subTest(host=host), self.assertRaisesMessage(ImproperlyConfigured, 'DJANGO_PASSWORD_RESET_HOST'):
+                profile(DJANGO_ALLOWED_HOSTS='example.com,.example.com', DJANGO_PASSWORD_RESET_HOST=host)
+
+    def test_server_entry_points_default_to_production_and_honor_explicit_development(self):
+        for interface in ('wsgi', 'asgi'):
+            entry_point = f'config.{interface}'
+            factory = f'django.core.{interface}.get_{interface}_application'
+            for selected in ({}, {'DJANGO_SETTINGS_MODULE': 'config.settings'}):
+                with self.subTest(entry_point=entry_point, selected=selected), \
+                        patch.dict(os.environ, selected, clear=True), patch(factory):
+                    runpy.run_module(entry_point, run_name='config._test_entry_point')
+                    self.assertEqual(os.environ['DJANGO_SETTINGS_MODULE'],
+                                     selected.get('DJANGO_SETTINGS_MODULE', 'config.settings_production'))
+
     def test_paths_are_dedicated_absolute_and_disjoint(self):
         settings = profile()
         root = settings['BASE_DIR']

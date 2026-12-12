@@ -11,6 +11,8 @@ import os
 
 from django.core.wsgi import get_wsgi_application
 
-os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'config.settings')
+# Gunicorn can start without a shell environment. Require production settings
+# by default so a missing profile cannot silently select console email.
+os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'config.settings_production')
 
 application = get_wsgi_application()

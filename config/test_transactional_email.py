@@ -1,4 +1,7 @@
 """SMTP configuration/probes and regressions for Oscar's native account mail."""
+from email import policy
+from email.parser import BytesParser
+from email.utils import parseaddr
 from io import StringIO
 import os
 import runpy
@@ -143,6 +146,63 @@ class NativeOscarEmailTests(ImageFixtureMedia, TestCase):
         self.assertEqual(message.from_email, 'Abdeen Test <sender@example.test>')
         self.assertIn('https://preview.example.test/password-reset/confirm/', message.body)
         self.assertFalse(get_model('communication', 'Email').objects.exists())
+
+    @override_settings(
+        EMAIL_BACKEND='django.core.mail.backends.smtp.EmailBackend',
+        EMAIL_HOST='smtp-relay.brevo.com', EMAIL_PORT=587, EMAIL_USE_TLS=True,
+        EMAIL_HOST_USER='test-login', EMAIL_HOST_PASSWORD='test-key',
+        ABDEEN_PASSWORD_RESET_HOST='shop.example.test', OSCAR_SAVE_SENT_EMAILS_TO_DB=True,
+        ALLOWED_HOSTS=['alias.example.test'],
+    )
+    def test_reset_sends_branded_multipart_over_smtp_even_with_empty_oscar_templates(self):
+        get_model('communication', 'CommunicationEventType').objects.create(
+            code='PASSWORD_RESET', name='Password reset',
+            email_subject_template='', email_body_template='', email_body_html_template='',
+        )
+        with patch('smtplib.SMTP') as smtp:
+            response = self.client.post(
+                reverse('password-reset'), {'email': self.user.email}, HTTP_HOST='alias.example.test',
+            )
+        self.assertRedirects(response, reverse('password-reset-done'), fetch_redirect_response=False)
+        self.assertEqual(smtp.call_args.args, ('smtp-relay.brevo.com', 587))
+        connection = smtp.return_value
+        connection.starttls.assert_called_once()
+        connection.login.assert_called_once_with('test-login', 'test-key')
+        connection.sendmail.assert_called_once()
+        sender, recipients, content = connection.sendmail.call_args.args
+        self.assertEqual(parseaddr(sender), ('Abdeen Test', 'sender@example.test'))
+        self.assertEqual(recipients, [self.user.email])
+        message = BytesParser(policy=policy.default).parsebytes(content)
+        self.assertEqual(message['Subject'], 'Reset your Abdeen Watches password')
+        self.assertEqual(message['From'], 'Abdeen Test <sender@example.test>')
+        plain = message.get_body(preferencelist=('plain',)).get_content()
+        html = message.get_body(preferencelist=('html',)).get_content()
+        link = next(line for line in plain.splitlines() if line.startswith('https://'))
+        self.assertTrue(link.startswith('https://shop.example.test/password-reset/confirm/'))
+        self.assertIn(f'href="{link}"', html)
+        self.assertIn('Choose a new password</a>', html)
+        self.assertFalse(get_model('communication', 'Email').objects.exists())
+
+    def test_reset_delivery_failure_logs_no_private_details_and_keeps_neutral_confirmation(self):
+        cases = [
+            ({'side_effect': SMTPAuthenticationError(535, b'PRIVATE_REPLY')}, 'SMTPAuthenticationError'),
+            ({'return_value': 0}, 'accepted no message'),
+        ]
+        for send, diagnostic in cases:
+            with self.subTest(diagnostic=diagnostic), \
+                    patch('django.core.mail.EmailMultiAlternatives.send', **send), \
+                    self.assertLogs('config.password_reset', 'ERROR') as logs:
+                response = self.client.post(reverse('password-reset'), {'email': self.user.email}, follow=True)
+                self.assertContains(response, 'If an eligible account matches that email')
+            log = '\n'.join(logs.output)
+            self.assertIn(diagnostic, log)
+            self.assertNotIn(self.user.email, log)
+            self.assertNotIn('PRIVATE_REPLY', log)
+
+    @override_settings(DEBUG=True, ALLOWED_HOSTS=['localhost'])
+    def test_development_reset_links_back_to_local_server(self):
+        self.client.post(reverse('password-reset'), {'email': self.user.email}, HTTP_HOST='localhost:8000')
+        self.assertIn('http://localhost:8000/password-reset/confirm/', mail.outbox[0].body)
 
     def test_stock_save_sends_active_alert_once_when_product_becomes_available(self):
         self.stock.num_in_stock = 0

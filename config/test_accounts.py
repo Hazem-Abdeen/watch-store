@@ -1,6 +1,8 @@
 """Phase 1: exercise native Oscar auth/checkout, including CSRF and ownership."""
+from datetime import datetime, timedelta
 from decimal import Decimal
 import re
+from unittest.mock import patch
 from urllib.parse import urlsplit
 
 from django.conf import settings
@@ -268,6 +270,7 @@ class CustomerAccountTests(TestCase):
         self.assertFalse(self.user.check_password(self.password))
         self.assertFalse(self.client.get(path, follow=True).context['validlink'])
         self.assertEqual(self.login(password=new_password).status_code, 302)
+        self.assertEqual(int(self.client.session['_auth_user_id']), self.user.pk)
 
     def test_unknown_reset_email_same_confirmation_and_invalid_link(self):
         response = self.post(reverse('password-reset'), {'email': 'unknown@example.test'}, follow=True)
@@ -277,6 +280,16 @@ class CustomerAccountTests(TestCase):
         self.assertContains(response, 'abdeen-field-errors')
         response = self.client.get(reverse('password-reset-confirm', kwargs={'uidb64': 'invalid', 'token': 'invalid'}))
         self.assertContains(response, 'This link is no longer valid')
+
+    @override_settings(PASSWORD_RESET_TIMEOUT=60)
+    def test_expired_reset_email_link_is_rejected(self):
+        generated_at = datetime(2026, 1, 1, 12)
+        clock = 'django.contrib.auth.tokens.PasswordResetTokenGenerator._now'
+        with patch(clock, return_value=generated_at):
+            self.post(reverse('password-reset'), {'email': self.user.email})
+        reset_url = re.search(r'https?://[^\s]+/password-reset/confirm/[^\s]+', mail.outbox[0].body).group(0)
+        with patch(clock, return_value=generated_at + timedelta(seconds=61)):
+            self.assertContains(self.client.get(urlsplit(reset_url).path), 'This link is no longer valid')
 
     def test_account_address_crud_and_ownership(self):
         self.login()

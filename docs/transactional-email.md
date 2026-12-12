@@ -1,6 +1,6 @@
 # Transactional email: Brevo SMTP
 
-## Audit and scope
+## Email flows
 
 The project already had Oscar COD checkout with an explicit order transaction,
 a `transaction.on_commit()` email hook, customer and merchant text/HTML templates,
@@ -8,19 +8,19 @@ and a unique `(order, kind)` notification record. The thank-you page never sends
 mail. Existing tests cover committed orders, rollbacks, unsuccessful placements,
 repeat submissions, discounts, failures and explicit retries.
 
-This change preserves that pipeline. It removes hardcoded seller addresses,
-separates development/production mail, validates SMTP configuration, includes
-checkout delivery notes in both email formats, adds a database-free SMTP probe,
-and sets Oscar email links to HTTPS when production HTTPS is enabled. Account
-tests now use the existing real-image fixture required by storefront visibility.
+The order pipeline uses configured seller addresses and includes checkout
+delivery notes in both email formats. Production validates SMTP configuration
+on startup and uses HTTPS in Oscar email links when production HTTPS is enabled.
 
-Password reset already uses Django's native reset views, token generation and
-validation via Oscar's PasswordResetForm/CustomerDispatcher. Stock subscriptions,
-anonymous confirmation and eager back-in-stock alerts are Oscar's existing
-implementation (`OSCAR_EAGER_ALERTS=True`). Both use `OSCAR_FROM_EMAIL`, now set
-to the same sender as order emails. Registration email remains disabled.
-Production disables Oscar's full-email database archive to avoid retaining reset
-tokens and message bodies; this does not disable sending or order status records.
+Password reset uses Oscar's existing routes and form eligibility checks with
+Django's one-time tokens and password validation. The reset email uses the
+branded HTML and plain-text templates in this checkout and the same configured
+sender as order mail. The storefront ignores the Oscar `PASSWORD_RESET`
+communication record, whose empty templates could prevent sending. Reset emails
+are never archived in Django. The confirmation stays the same for any valid email address.
+On transport rejection, look for `Password reset email transport failed` or
+`Password reset email backend accepted no message` in the Gunicorn logs.
+Stock alerts still use Oscar's dispatcher and `OSCAR_FROM_EMAIL`.
 
 ## Environment on Contabo
 
@@ -44,29 +44,25 @@ SMTP protocol debugging, or place keys in command-line arguments or source files
 | `DEFAULT_FROM_EMAIL` | Required: existing verified sender address; `Name <address>` also supported |
 | `EMAIL_FROM_NAME` | Sender display name; defaults to the name above or `Abdeen Watches` |
 | `ABDEEN_ORDER_NOTIFICATION_EMAILS` | Required: comma-separated seller mailboxes; duplicate entries removed |
+| `DJANGO_PASSWORD_RESET_HOST` | Optional bare hostname for reset links, e.g. `abdeenwatches.com` when it serves Django. Add that exact hostname to `DJANGO_ALLOWED_HOSTS`. Omit only when the current Django Site domain is already correct. |
 
 Both TLS flags accept `true`/`false` or `1`/`0`; exactly one must be enabled.
 Invalid mail configuration stops production startup with a field-specific error
 that does not echo credentials. Production console/file/dummy backends are refused
 to prevent logging customer messages or silently discarding them. Existing
 deployments using the console backend must configure SMTP **before** restarting.
-The development profile always uses console email with no seller defaults, even
-if production SMTP variables are present. Unit tests use memory/mocked backends.
-Console output is intended for local synthetic data only.
+Confirm that the service environment selects `config.settings_production`.
+Setting SMTP variables alone leaves console mail active if the service explicitly
+selects `config.settings`. WSGI and ASGI default to the production profile.
+The development profile uses console email and links back to the local server.
 
 Brevo documents the [SMTP settings and sender prerequisites](https://help.brevo.com/hc/en-us/articles/7924908994450-Send-transactional-emails-using-Brevo-SMTP)
 and the [SMTP key requirement](https://developers.brevo.com/docs/smtp-integration).
-Use a sender already verified and permitted by your Brevo account for testing,
-with a mailbox you control as recipient. The example sender is only a placeholder.
-If no suitable verified sender is available, stop before live sending and arrange
-one independently of the existing domain; configuration alone cannot verify it.
-Provider acceptance is not proof of inbox delivery: inspect Brevo's transactional
-logs and the controlled mailbox, including spam.
-
-**Do not change DNS/MX/SPF/DKIM, Nginx, the existing email service or WordPress for
-this work.** `abdeenwatches.com` still points to the old site. Sender verification
-and the website's link hostname are separate concerns. This work does not change
-either domain or production database.
+In Brevo, open **SMTP & API → SMTP** and copy the SMTP login and an active SMTP
+key. If you lack a permitted sender, add the sender in Brevo, complete its
+verification, and authenticate its sending domain with the records Brevo provides.
+Use that sender address as `DEFAULT_FROM_EMAIL`. A provider-side delivery result
+and a check of the controlled mailbox, including spam, complete the delivery test.
 
 ## Safe verification and deployment
 
@@ -104,20 +100,29 @@ either domain or production database.
    may occur after acceptance: check Brevo before rerunning to avoid duplicate
    test messages. No real SMTP send was performed during the local implementation.
 
-5. Review the configured Django Site record read-only. Native reset and stock
-   email links use its domain, not the sender address or request Host. Merchant
-   dashboard links also use this Site. It must already identify the reachable
-   Django deployment, not the old WordPress hostname. If it does not, defer link
-   acceptance testing and handle that configuration in a separately authorized
-   deployment change. The SMTP probe itself has no site links and needs no Site.
+5. Check the reset origin from the production environment. This command prints
+   only the configured scheme and hostname:
+
+   ```sh
+   .venv/bin/python manage.py shell --settings=config.settings_production -c 'from django.conf import settings; from django.contrib.sites.models import Site; print(f"{settings.OSCAR_URL_SCHEMA}://{settings.ABDEEN_PASSWORD_RESET_HOST or Site.objects.get_current().domain}")'
+   ```
+
+   If it prints a placeholder or an old hostname, set
+   `DJANGO_PASSWORD_RESET_HOST` to the HTTPS hostname that serves the Django
+   storefront and add it to `DJANGO_ALLOWED_HOSTS`. This setting applies to
+   reset mail. Stock and merchant email links still use their existing Site
+   records.
 
 6. Deploy through the existing release procedure and restart the existing
    Gunicorn service after configuration/probes pass. No new migrations or
    dependencies are introduced. The existing checkout migrations `0001` and
    `0002` must already be applied; inspect with `showmigrations checkout` using the
-   production profile. This task does not apply migrations to production. Keep
-   the site private and verify password reset with a controlled existing test
-   account only when its Site links are correct.
+   production profile. In a signed-out browser, submit Forgot Password for an
+   active test account with a usable password and an inbox you control. Open the email, verify its link
+   uses the expected HTTPS hostname, set a new password, and sign in with it.
+   Reopen the original link to confirm it can only be used once. If no message
+   arrives, check the app logs and Brevo Transactional Logs for rejected,
+   blocked, bounced or deferred delivery.
 
 ## Order delivery, retries and limits
 
@@ -167,7 +172,7 @@ mail also retains Oscar's exception handling. Do not use order retry commands to
 recover those messages. These are existing limitations, not guarantees of durable
 delivery for all email types.
 
-## Local validation
+## Previous transactional email rollout
 
 - 95 focused tests pass across `config.test_transactional_email`,
   `config.test_settings_production`, `config.test_order_notifications`,

@@ -59,6 +59,11 @@ SECRET_KEY_FALLBACKS = []
 ALLOWED_HOSTS = csv('DJANGO_ALLOWED_HOSTS')
 if not ALLOWED_HOSTS or not all(valid_host(host) for host in ALLOWED_HOSTS):
     raise ImproperlyConfigured('DJANGO_ALLOWED_HOSTS must contain explicit hostnames or IPs, without schemes, ports or *.')
+ABDEEN_PASSWORD_RESET_HOST = os.environ.get('DJANGO_PASSWORD_RESET_HOST', '').strip().lower()
+if ABDEEN_PASSWORD_RESET_HOST and ABDEEN_PASSWORD_RESET_HOST not in {
+    host.lower() for host in ALLOWED_HOSTS if not host.startswith('.')
+}:
+    raise ImproperlyConfigured('DJANGO_PASSWORD_RESET_HOST must match an explicit entry in DJANGO_ALLOWED_HOSTS.')
 CSRF_TRUSTED_ORIGINS = csv('DJANGO_CSRF_TRUSTED_ORIGINS')
 for origin in CSRF_TRUSTED_ORIGINS:
     try:
@@ -178,7 +183,7 @@ if not ABDEEN_ORDER_NOTIFICATION_EMAILS:
 for recipient in ABDEEN_ORDER_NOTIFICATION_EMAILS:
     mail_address(recipient, 'ABDEEN_ORDER_NOTIFICATION_EMAILS')
 OSCAR_URL_SCHEMA = 'https' if HTTPS_ENABLED else 'http'
-# Oscar otherwise stores full account emails, including password-reset tokens.
+# Keep native Oscar account email bodies out of the production database.
 OSCAR_SAVE_SENT_EMAILS_TO_DB = False
 
 # No exception-report emails or request-body logging.

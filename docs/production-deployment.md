@@ -7,8 +7,9 @@ Local development still uses `config.settings`, SQLite and `manage.py runserver`
 ## Required environment
 
 Use `DJANGO_SETTINGS_MODULE=config.settings_production` explicitly for **every**
-production command and Gunicorn. The existing WSGI entry point respects that
-environment variable and otherwise retains its development default.
+production command and in the Gunicorn service. The WSGI and ASGI entry points
+default to production settings when the variable is absent. For a direct local
+WSGI or ASGI invocation, set `DJANGO_SETTINGS_MODULE=config.settings`.
 
 Copy `.env.production.example` to a private location outside the checkout, such as
 `/etc/abdeen/production.env`. Restrict permissions to the service account/root
@@ -32,6 +33,7 @@ checkout. None of these commands logs a secret or password.
 | --- | --- |
 | `DJANGO_SECRET_KEY` | Required, independent random key, at least 50 characters. No development fallback. Generate using a password manager or `secrets.token_urlsafe(64)` and store privately. |
 | `DJANGO_ALLOWED_HOSTS` | Required comma-separated bare domains/IPs. Include the actual public VPS IP during initial testing, e.g. `203.0.113.10,example.com,www.example.com`. Replace these documentation addresses. No scheme, port or `*`. Bracket IPv6 addresses. |
+| `DJANGO_PASSWORD_RESET_HOST` | Optional bare hostname that serves this Django storefront. Include it explicitly in `DJANGO_ALLOWED_HOSTS`. If omitted, reset emails use the Django Site domain. |
 | `DJANGO_CSRF_TRUSTED_ORIGINS` | Comma-separated full origins, e.g. `http://203.0.113.10` initially, then `https://example.com,https://www.example.com`. Include a port for nonstandard ports. No paths/trailing slash. Empty is valid for same-origin requests. This does not enable CORS. |
 | `DB_NAME`, `DB_USER`, `DB_PASSWORD` | Required. Use a dedicated PostgreSQL database/role; no embedded credentials or SQLite fallback. |
 | `DB_HOST`, `DB_PORT` | Defaults `127.0.0.1`, `5432`. Keep PostgreSQL private, not publicly exposed. |

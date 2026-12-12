@@ -46,7 +46,7 @@ INSTALLED_APPS = [
     'django.contrib.sitemaps',
     'django.contrib.flatpages',
 
-    'oscar.config.Shop',
+    'config.shop.Shop',
     'oscar.apps.analytics.apps.AnalyticsConfig',
     'config.checkout.apps.CheckoutConfig',
     'oscar.apps.address.apps.AddressConfig',
@@ -249,6 +249,7 @@ DEFAULT_FROM_EMAIL = 'Abdeen Watches <orders@localhost>'
 SERVER_EMAIL = 'server@localhost'
 OSCAR_FROM_EMAIL = DEFAULT_FROM_EMAIL
 ABDEEN_ORDER_NOTIFICATION_EMAILS = []
+ABDEEN_PASSWORD_RESET_HOST = ''
 
 # Full-resolution originals live alongside a separately versioned preview cache.
 PRODUCT_IMAGE_MAX_BYTES = 32 * 1024 * 1024
