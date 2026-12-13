@@ -1,0 +1,10 @@
+{% extends 'oscar/customer/baseaccountpage.html' %}
+{% block account_title %}Delete account{% endblock %}
+{% block tabcontent %}
+<form id="delete_profile_form" class="account-editor" method="post">
+    {% csrf_token %}
+    <p class="account-caution">Deleting your account is permanent. Enter your current password to confirm.</p>
+    {% include 'oscar/partials/form_fields.html' with style='stacked' %}
+    <div class="account-editor-actions"><button class="btn btn-danger" type="submit">Delete account</button><a href="{% url 'customer:profile-view' %}">Keep account</a></div>
+</form>
+{% endblock %}

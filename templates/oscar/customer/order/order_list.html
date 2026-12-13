@@ -1,6 +1,7 @@
 {% extends "oscar/customer/order/order_list.html" %}
 {% load currency_filters i18n %}
 
+{% block account_title %}My orders{% endblock %}
 {% block tabcontent %}
 <section class="abdeen-orders" aria-labelledby="orders-heading">
     <header class="abdeen-orders-heading">
@@ -25,30 +26,28 @@
 
     {% if orders %}
         {% if form.is_bound %}<p class="abdeen-orders-results">{{ form.description }}</p>{% endif %}
-        <table class="table abdeen-orders-table">
-            <caption class="sr-only">{% trans 'Your orders and links to their details' %}</caption>
-            <thead><tr>
-                <th scope="col">{% trans 'Order' %}</th>
-                <th scope="col">{% trans 'Date' %}</th>
-                <th scope="col">{% trans 'Items' %}</th>
-                <th scope="col">{% trans 'Total' %}</th>
-                <th scope="col"><span class="sr-only">{% trans 'Order details' %}</span></th>
-            </tr></thead>
-            <tbody>
+        <div class="account-orders">
             {% for order in orders %}
-                <tr>
-                    <td data-label="{% trans 'Order' %}"><a class="abdeen-order-number" href="{% url 'customer:order' order_number=order.number %}">{{ order.number }}</a></td>
-                    <td data-label="{% trans 'Date' %}"><time datetime="{{ order.date_placed|date:'c' }}">{{ order.date_placed|date:'j M Y' }}</time></td>
-                    <td data-label="{% trans 'Items' %}">{{ order.num_items }}</td>
-                    <td data-label="{% trans 'Total' %}" class="abdeen-order-total">{{ order.total_incl_tax|currency:order.currency }}</td>
-                    <td class="abdeen-order-action"><a class="btn btn-primary" href="{% url 'customer:order' order_number=order.number %}" aria-label="{% blocktrans with number=order.number %}View order {{ number }}{% endblocktrans %}">{% trans 'View order' %} <span aria-hidden="true">→</span></a></td>
-                </tr>
+            <article class="purchase-card">
+                <header><div><time datetime="{{ order.date_placed|date:'c' }}">{{ order.date_placed|date:'j F Y' }}</time>
+                    <h3><a href="{% url 'customer:order' order.number %}">Order #{{ order.number }}</a></h3></div>
+                    {% if order.status %}<span class="account-status">{{ order.status }}</span>{% endif %}
+                </header>
+                {% for line in order.preview_lines %}
+                <div class="purchase-line">
+                    {% include 'oscar/customer/partials/order_image.html' with product=line.product %}
+                    <span>{{ line.title }}<small>Quantity {{ line.quantity }}</small></span>
+                </div>
+                {% endfor %}
+                <footer><div><small>{{ order.item_count }} item{{ order.item_count|pluralize }} · Total</small><strong>{{ order.total_incl_tax|currency:order.currency }}</strong></div>
+                    <a class="btn" href="{% url 'customer:order' order.number %}" aria-label="View order {{ order.number }}">View order {% include 'oscar/partials/home/icon.html' with name='arrow' %}</a>
+                </footer>
+            </article>
             {% endfor %}
-            </tbody>
-        </table>
+        </div>
         {% include 'oscar/partials/pagination.html' %}
     {% else %}
-        <div class="abdeen-orders-empty">
+        <div class="abdeen-orders-empty account-empty">{% include "oscar/partials/home/icon.html" with name="bag" %}
         {% if form.is_bound %}
             <p>{% trans 'No orders match your search.' %}</p>
             <a href="{% url 'customer:order-list' %}" class="btn">{% trans 'View all orders' %}</a>

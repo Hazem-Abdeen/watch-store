@@ -2,6 +2,7 @@
 from django import forms
 from django.contrib import messages
 from django.db import connection, transaction
+from django.db.models import prefetch_related_objects
 from django.shortcuts import redirect
 from django.utils.decorators import method_decorator
 from django.views.decorators.cache import never_cache
@@ -94,6 +95,13 @@ class SavedView(OscarSavedView):
 
 
 class OrderDetailView(OscarOrderDetailView):
+    def get_context_data(self, **kwargs):
+        prefetch_related_objects(
+            [self.object], 'lines__product__images', 'lines__product__parent__images',
+            'lines__attributes__option', 'shipping_events__event_type',
+        )
+        return super().get_context_data(**kwargs)
+
     def do_reorder(self, order):
         # Oscar checks all order lines before it adds any of them. Include
         # earlier option lines in the same reorder in the permission check.

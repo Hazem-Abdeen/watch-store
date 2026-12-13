@@ -1,0 +1,7 @@
+{% extends 'oscar/customer/baseaccountpage.html' %}
+{% block tabcontent %}
+{% for email in emails %}
+<a class="account-email-row" href="{% url 'customer:email-detail' email.id %}">{% include 'oscar/partials/home/icon.html' with name='mail' %}<span>{{ email.subject }}</span><time datetime="{{ email.date_sent|date:'c' }}">{{ email.date_sent|date:'j M Y' }}</time></a>
+{% empty %}<div class="account-empty">{% include 'oscar/partials/home/icon.html' with name='mail' %}<h2>No saved emails</h2><p>Your archived account emails will appear here.</p></div>{% endfor %}
+{% include 'oscar/partials/pagination.html' %}
+{% endblock %}

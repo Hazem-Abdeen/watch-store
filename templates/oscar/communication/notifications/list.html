@@ -1,0 +1,16 @@
+{% extends 'oscar/customer/baseaccountpage.html' %}
+{% block tabcontent %}
+<nav class="account-folders" aria-label="Notification folders">
+<a href="{% url 'customer:notifications-inbox' %}" {% if list_type == 'inbox' %}aria-current="page"{% endif %}>Inbox</a>
+<a href="{% url 'customer:notifications-archive' %}" {% if list_type == 'archive' %}aria-current="page"{% endif %}>Archive</a></nav>
+{% if notifications %}
+<form method="post" action="{% url 'customer:notifications-update' %}">{% csrf_token %}
+{% for notice in notifications %}
+<div class="account-notice"><input type="checkbox" id="notice-{{ notice.pk }}" name="selected_notification" value="{{ notice.pk }}"><label class="sr-only" for="notice-{{ notice.pk }}">Select {{ notice.subject|striptags }}</label>
+<div><a href="{% url 'customer:notifications-detail' notice.pk %}">{{ notice.subject|striptags }}</a><small>{{ notice.date_sent }}</small></div></div>
+{% endfor %}
+<div class="account-editor-actions">{% if list_type == 'inbox' %}<button class="btn" name="action" value="archive">Archive selected</button>{% endif %}<button class="btn btn-danger" name="action" value="delete">Delete selected</button></div>
+</form>
+{% include 'oscar/partials/pagination.html' %}
+{% else %}<div class="account-empty">{% include 'oscar/partials/home/icon.html' with name='mail' %}<p>No notifications in this folder.</p></div>{% endif %}
+{% endblock %}

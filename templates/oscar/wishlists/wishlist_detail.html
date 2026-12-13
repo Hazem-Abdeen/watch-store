@@ -1,0 +1,10 @@
+{% extends 'oscar/customer/baseaccountpage.html' %}
+{% load product_tags %}
+{% block title %}{{ wishlist_title }} | {{ shop_name }}{% endblock %}
+{% block account_title %}{{ wishlist_title }}{% endblock %}
+{% block tabcontent %}
+{% if page_obj %}
+<ul class="account-shared-products">{% for line in page_obj %}{% if line.product %}<li>{% render_product line.product %}</li>{% endif %}{% endfor %}</ul>
+{% include 'oscar/partials/pagination.html' %}
+{% else %}<div class="account-empty"><p>This wish list is empty.</p></div>{% endif %}
+{% endblock %}

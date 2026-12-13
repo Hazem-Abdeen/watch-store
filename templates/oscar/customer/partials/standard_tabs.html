@@ -1,4 +1,14 @@
-<li><a href="{% url 'customer:order-list' %}"{% if active_tab == 'orders' %} aria-current="page"{% endif %}>My orders</a></li>
-<li><a href="{% url 'customer:address-list' %}"{% if active_tab == 'addresses' %} aria-current="page"{% endif %}>My addresses</a></li>
-<li><a href="{% url 'customer:profile-view' %}"{% if active_tab == 'profile' %} aria-current="page"{% endif %}>Account details</a></li>
-<li><form action="{% url 'customer:logout' %}" method="post">{% csrf_token %}<button type="submit">Sign out</button></form></li>
+<li><a href="{% url 'customer:order-list' %}"{% if active_tab == 'orders' %} aria-current="page"{% endif %}>{% include 'oscar/partials/home/icon.html' with name='bag' %}My orders</a></li>
+<li><a href="{% url 'customer:address-list' %}"{% if active_tab == 'addresses' %} aria-current="page"{% endif %}>{% include 'oscar/partials/home/icon.html' with name='pin' %}My addresses</a></li>
+<li><a href="{% url 'customer:profile-view' %}"{% if active_tab == 'profile' %} aria-current="page"{% endif %}>{% include 'oscar/partials/home/icon.html' with name='user' %}Account details</a></li>
+<li class="account-activity">
+    <details{% if active_tab == 'emails' or active_tab == 'notifications' or active_tab == 'alerts' %} open{% endif %}>
+        <summary>{% include 'oscar/partials/home/icon.html' with name='mail' %}Account activity</summary>
+        <ul>
+            <li><a href="{% url 'customer:email-list' %}"{% if active_tab == 'emails' %} aria-current="page"{% endif %}>Email history</a></li>
+            <li><a href="{% url 'customer:notifications-inbox' %}"{% if active_tab == 'notifications' %} aria-current="page"{% endif %}>Notifications</a></li>
+            <li><a href="{% url 'customer:alerts-list' %}"{% if active_tab == 'alerts' %} aria-current="page"{% endif %}>Stock alerts</a></li>
+        </ul>
+    </details>
+</li>
+<li><form action="{% url 'customer:logout' %}" method="post">{% csrf_token %}<button type="submit">{% include 'oscar/partials/home/icon.html' with name='arrow' %}Sign out</button></form></li>

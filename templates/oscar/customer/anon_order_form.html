@@ -1,0 +1,5 @@
+{% extends 'oscar/customer/auth_base.html' %}
+{% block title %}Find your order | {{ block.super }}{% endblock %}
+{% block account_heading %}Find your order{% endblock %}
+{% block account_intro %}<p>Enter the email address you used at checkout.</p>{% endblock %}
+{% block content %}<form method="post">{% csrf_token %}{% include 'oscar/partials/form_fields.html' %}<button class="btn btn-primary abdeen-auth-submit" type="submit">View order</button></form>{% endblock %}

@@ -1,0 +1,14 @@
+{% extends 'oscar/customer/baseaccountpage.html' %}
+{% load currency_filters %}
+{% block title %}Item details | My account{% endblock %}
+{% block account_title %}Item details{% endblock %}
+{% block tabcontent %}
+<a class="account-back" href="{% url 'customer:order' line.order.number %}">← Order #{{ line.order.number }}</a>
+<article class="abdeen-account-panel">
+    {% include 'oscar/customer/partials/order_image.html' with product=line.product %}
+    <h2>{{ line.title }}</h2>
+    {% if line.status %}<span class="account-status">{{ line.status }}</span>{% endif %}
+    <dl class="abdeen-profile-details"><div><dt>Quantity</dt><dd>{{ line.quantity }}</dd></div><div><dt>Line total including tax</dt><dd>{{ line.line_price_incl_tax|currency:line.order.currency }}</dd></div></dl>
+    {% if line.product.is_public %}<a class="btn" href="{{ line.product.get_absolute_url }}">View product</a>{% endif %}
+</article>
+{% endblock %}

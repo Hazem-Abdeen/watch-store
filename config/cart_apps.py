@@ -16,4 +16,8 @@ class CustomerConfig(OscarCustomerConfig):
     def ready(self):
         super().ready()
         from .cart import OrderDetailView
+        from .customer_views import NotificationUpdateView, OrderHistoryView
+
+        self.notification_update_view = NotificationUpdateView
+        self.order_history_view = OrderHistoryView
         self.order_detail_view = OrderDetailView

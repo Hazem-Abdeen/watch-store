@@ -1,0 +1,4 @@
+{% load product_image_tags static %}
+{% with image=product.primary_image %}
+<img class="receipt-thumb" {% if image and not image.is_missing %}{% preview_attrs image 'suggestion' %}{% else %}src="{% static 'abdeen/images/watch-placeholder.svg' %}"{% endif %} width="56" height="56" alt="" loading="lazy">
+{% endwith %}

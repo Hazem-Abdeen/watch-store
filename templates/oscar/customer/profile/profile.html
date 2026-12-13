@@ -1,6 +1,11 @@
 {% extends 'oscar/customer/baseaccountpage.html' %}
+{% block account_title %}My account{% endblock %}
 {% block tabcontent %}
 <section class="abdeen-profile" aria-labelledby="profile-heading">
+    <div class="account-shortcuts">
+        <a href="{% url 'customer:order-list' %}">{% include 'oscar/partials/home/icon.html' with name='bag' %}My orders <strong>{{ user.orders.count }}</strong></a>
+        <a href="{% url 'customer:address-list' %}">{% include 'oscar/partials/home/icon.html' with name='pin' %}My addresses <strong>{{ user.addresses.count }}</strong></a>
+    </div>
     <header class="abdeen-account-section-heading">
         <div><h2 id="profile-heading">Account details</h2><p>Manage your personal information and password.</p></div>
     </header>
@@ -9,6 +14,7 @@
         <dl class="abdeen-profile-details">
             {% if user.get_full_name %}<div><dt>Name</dt><dd>{{ user.get_full_name }}</dd></div>{% endif %}
             <div><dt>Email</dt><dd>{{ user.email }}</dd></div>
+            {% for field in profile_fields %}<div><dt>{{ field.name }}</dt><dd>{{ field.value|default:"—" }}</dd></div>{% endfor %}
             <div><dt>Member since</dt><dd>{{ user.date_joined|date:'F Y' }}</dd></div>
         </dl>
         <a class="btn btn-primary" href="{% url 'customer:profile-update' %}">Edit details <span aria-hidden="true">→</span></a>
@@ -17,5 +23,6 @@
         <div><h3 id="password-heading">Password</h3><p>Update the password you use to sign in.</p></div>
         <a class="btn" href="{% url 'customer:change-password' %}">Change password</a>
     </section>
+    <a class="account-close-link" href="{% url 'customer:profile-delete' %}">Delete account</a>
 </section>
 {% endblock %}

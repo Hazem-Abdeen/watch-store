@@ -1,0 +1,9 @@
+{% extends 'oscar/customer/baseaccountpage.html' %}
+{% block account_title %}Notification{% endblock %}
+{% block tabcontent %}
+<a class="account-back" href="{% url 'customer:notifications-inbox' %}">← Notifications inbox</a>
+<article class="abdeen-account-panel"><h2>{{ notification.subject|striptags }}</h2>
+    <p><time datetime="{{ notification.date_sent|date:'c' }}">{{ notification.date_sent }}</time>{% if notification.sender %} · {{ notification.sender }}{% endif %}</p>
+    {% if notification.body %}<div class="account-message-body">{{ notification.body|safe }}</div>{% endif %}
+</article>
+{% endblock %}

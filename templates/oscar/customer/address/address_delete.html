@@ -1,0 +1,10 @@
+{% extends 'oscar/customer/baseaccountpage.html' %}
+{% block account_title %}Delete address{% endblock %}
+{% block tabcontent %}
+<form class="account-editor" method="post">
+    {% csrf_token %}
+    <h2>Remove this saved address?</h2>
+    <address>{% for field in object.active_address_fields %}{{ field }}<br>{% endfor %}</address>
+    <div class="account-editor-actions"><button class="btn btn-danger" type="submit">Delete</button><a href="{% url 'customer:address-list' %}">Keep address</a></div>
+</form>
+{% endblock %}

@@ -1,18 +1,19 @@
 {% extends "oscar/customer/baseaccountpage.html" %}
 {% load i18n %}
 
+{% block account_title %}My addresses{% endblock %}
 {% block tabcontent %}
 <section class="abdeen-addresses" aria-labelledby="addresses-heading">
     <header class="abdeen-account-section-heading">
-        <div><h2 id="addresses-heading">{% trans 'My addresses' %}</h2><p>{% trans 'Manage the addresses you use for delivery.' %}</p></div>
+        <div><h2 id="addresses-heading">{% trans 'Address book' %}</h2><p>{% trans 'Manage the addresses you use for delivery.' %}</p></div>
         <a href="{% url 'customer:address-create' %}" class="btn btn-primary">{% trans 'Add a new address' %} <span aria-hidden="true">+</span></a>
     </header>
     {% if addresses %}
         <div class="abdeen-address-grid">
         {% for address in addresses %}
             <article class="abdeen-account-panel abdeen-address-panel" aria-labelledby="address-heading-{{ address.id }}">
-                <div class="abdeen-address-heading">
-                    <h3 id="address-heading-{{ address.id }}">{% blocktrans with number=forloop.counter %}Address {{ number }}{% endblocktrans %}</h3>
+                <div class="abdeen-address-heading">{% include "oscar/partials/home/icon.html" with name="pin" %}
+                    <h3 id="address-heading-{{ address.id }}">{{ address.line1 }}</h3>
                     {% if address.is_default_for_shipping %}<span class="abdeen-address-default">{% trans 'Default delivery' %}</span>{% endif %}
                     {% if address.is_default_for_billing %}<span class="abdeen-address-default">{% trans 'Default billing' %}</span>{% endif %}
                 </div>
@@ -37,7 +38,7 @@
         </div>
         {% include 'oscar/partials/pagination.html' %}
     {% else %}
-        <div class="abdeen-account-panel abdeen-addresses-empty">
+        <div class="abdeen-account-panel abdeen-addresses-empty account-empty">{% include "oscar/partials/home/icon.html" with name="pin" %}
             <h3>{% trans 'No saved addresses yet' %}</h3>
             <p>{% trans 'Add an address to use the next time you check out.' %}</p>
         </div>

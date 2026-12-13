@@ -1,0 +1,13 @@
+{% extends 'oscar/customer/baseaccountpage.html' %}
+{% block account_title %}Stock alerts{% endblock %}
+{% block tabcontent %}
+{% for alert in alerts %}
+<article class="abdeen-account-panel account-alert">
+    {% include 'oscar/customer/partials/order_image.html' with product=alert.product %}
+    <div><small>{{ alert.date_created|date:'j F Y' }}</small><h2>{% if alert.product.is_public %}<a href="{{ alert.product.get_absolute_url }}">{{ alert.product.get_title }}</a>{% else %}{{ alert.product.get_title }}{% endif %}</h2>
+    <span class="account-status">{{ alert.status }}</span></div>
+    {% if alert.can_be_cancelled %}<a class="btn" href="{% url 'customer:alerts-cancel-by-pk' alert.pk %}?next={% url 'customer:alerts-list' %}">Cancel</a>{% endif %}
+</article>
+{% empty %}<div class="account-empty">{% include 'oscar/partials/home/icon.html' with name='watch' %}<h2>No stock alerts</h2><p>Your requests for back-in-stock updates will appear here.</p></div>{% endfor %}
+{% include 'oscar/partials/pagination.html' %}
+{% endblock %}

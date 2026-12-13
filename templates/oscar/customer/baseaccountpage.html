@@ -1,20 +1,23 @@
 {% extends 'oscar/customer/auth_base.html' %}
-{% block title %}{{ page_title }} | My account | {{ block.super }}{% endblock %}
+{% block title %}{{ page_title|default:"My account" }} | {{ block.super }}{% endblock %}
 {% block content_wrapper %}
-<div class="abdeen-account" id="catalogue-top">
-    <div class="abdeen-shell">
-        <header class="abdeen-account-heading">
-            <p class="abdeen-account-eyebrow"><span class="abdeen-dot"></span> Your Abdeen</p>
-            <h1>My account</h1>
+<div class="abdeen-account account-studio" id="catalogue-top">
+    <div class="abdeen-shell account-shell">
+        <header class="account-masthead">
+            <div>
+                <a href="{% url 'home' %}">Home</a><span aria-hidden="true"> / </span>{% if user.is_authenticated %}My account{% elif wishlist %}Shared list{% else %}Guest orders{% endif %}
+                <h1>{% block account_title %}{{ page_title|default:"My account" }}{% endblock %}</h1>
+            </div>
         </header>
         {% include 'oscar/partials/alert_messages.html' %}
         <div class="abdeen-account-grid">
+            {% if user.is_authenticated %}
             <nav class="abdeen-account-nav" aria-label="Account navigation">
+                <div class="account-identity"><span aria-hidden="true" class="account-initial">{{ user.first_name|default:user.email|first|upper }}</span><div><strong>{{ user.get_full_name|default:"My account" }}</strong><small>{{ user.email }}</small></div></div>
                 <ul>{% include 'oscar/customer/partials/standard_tabs.html' %}</ul>
             </nav>
-            <div class="abdeen-account-content" id="content_inner">
-                {% block tabcontent %}{% endblock %}
-            </div>
+            {% endif %}
+            <div class="abdeen-account-content" id="content_inner">{% block tabcontent %}{% endblock %}</div>
         </div>
     </div>
 </div>

@@ -1,0 +1,8 @@
+{% extends 'oscar/customer/baseaccountpage.html' %}
+{% block account_title %}Email details{% endblock %}
+{% block tabcontent %}
+<a class="account-back" href="{% url 'customer:email-list' %}">← Email history</a>
+<article class="abdeen-account-panel"><h2>{{ email.subject }}</h2><p>{{ email.date_sent }}</p>
+{% if email.body_html %}<iframe class="account-email-preview" title="Email contents" sandbox referrerpolicy="no-referrer" srcdoc="{{ email.body_html|force_escape }}"></iframe>
+{% else %}{{ email.body_text|linebreaks }}{% endif %}</article>
+{% endblock %}

@@ -12,6 +12,8 @@ from django.test import Client, TestCase, override_settings
 from django.urls import resolve, reverse
 from oscar.core.loading import get_class, get_model
 
+from config.image_test_fixtures import ImageFixtureMedia, add_real_image
+
 User = get_user_model()
 Basket = get_model('basket', 'Basket')
 Order = get_model('order', 'Order')
@@ -19,7 +21,7 @@ UserAddress = get_model('address', 'UserAddress')
 
 
 @override_settings(EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend')
-class CustomerAccountTests(TestCase):
+class CustomerAccountTests(ImageFixtureMedia, TestCase):
     password = 'An-example-password-493!'
 
     @classmethod
@@ -30,6 +32,7 @@ class CustomerAccountTests(TestCase):
             iso_3166_1_a2='JO', iso_3166_1_a3='JOR', printable_name='Jordan', name='Jordan', is_shipping_country=True)
         product_class = get_model('catalogue', 'ProductClass').objects.create(name='Account test watches', track_stock=True)
         cls.product = get_model('catalogue', 'Product').objects.create(title='Account flow watch', product_class=product_class)
+        add_real_image(cls.product)
         partner = get_model('partner', 'Partner').objects.create(name='Account test supplier')
         cls.stock = get_model('partner', 'StockRecord').objects.create(product=cls.product, partner=partner,
             partner_sku='ACCOUNT-001', price_currency='JOD', price=Decimal('125.50'), num_in_stock=20)
@@ -187,14 +190,14 @@ class CustomerAccountTests(TestCase):
         self.login()
         response = self.client.get(reverse('customer:summary'), follow=True)
         self.assertContains(response, f'href="{reverse("customer:summary")}" class="abdeen-icon-button abdeen-account-link"')
-        for title in ['My orders', 'My addresses', 'Account details', 'Sign out']:
+        for title in ['My orders', 'My addresses', 'Account details', 'Account activity', 'Sign out']:
             self.assertContains(response, title)
         for name in ['customer:profile-view', 'customer:order-list', 'customer:address-list']:
             response = self.client.get(reverse(name))
             self.assertEqual(response.status_code, 200)
             self.assertContains(response, 'data-home-header')
             self.assertContains(response, 'abdeen-footer')
-            for unwanted in ['Wish Lists', 'My wishlists', 'Email History', 'Product Alerts', 'Notifications']:
+            for unwanted in ['Wish Lists', 'My wishlists']:
                 self.assertNotContains(response, unwanted)
         response = self.post(reverse('customer:logout'))
         self.assertEqual(response.status_code, 302)
@@ -309,6 +312,20 @@ class CustomerAccountTests(TestCase):
         self.client.force_login(self.user)
         self.post(reverse('customer:address-delete', kwargs={'pk': address.pk}))
         self.assertFalse(UserAddress.objects.filter(pk=address.pk).exists())
+
+    def test_notification_bulk_actions_only_affect_the_current_recipient(self):
+        own = self.user.notifications.create(subject='My message', body='My update')
+        other = self.other.notifications.create(subject='Other message', body='Other update')
+        self.login()
+        url = reverse('customer:notifications-update')
+        self.post(url, {'action': 'archive', 'selected_notification': [own.pk, other.pk]})
+        own.refresh_from_db()
+        other.refresh_from_db()
+        self.assertEqual(own.location, own.ARCHIVE)
+        self.assertEqual(other.location, other.INBOX)
+        self.post(url, {'action': 'delete', 'select_across': '1'})
+        self.assertFalse(self.user.notifications.exists())
+        self.assertTrue(self.other.notifications.filter(pk=other.pk).exists())
 
     def test_protected_account_and_dashboard_routes(self):
         for name in ['customer:summary', 'customer:order-list', 'customer:address-list', 'customer:profile-view']:

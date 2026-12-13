@@ -1,0 +1,14 @@
+{% if order.shipping_method or order.shipping_address %}
+<section class="abdeen-account-panel shipment">
+    <h2>Delivery details</h2>
+    {% if order.shipping_method %}<p>{{ order.shipping_method }}</p>{% endif %}
+    {% if order.shipping_address %}<address>{% for field in order.shipping_address.active_address_fields %}{{ field }}<br>{% endfor %}</address>
+    {% if order.shipping_address.phone_number %}<p>{{ order.shipping_address.phone_number }}</p>{% endif %}
+    {% if order.shipping_address.notes %}<h3>Delivery instructions</h3>{{ order.shipping_address.notes|linebreaks }}{% endif %}{% endif %}
+</section>
+{% endif %}
+{% with events=order.shipping_events.all %}{% if events %}
+<section class="abdeen-account-panel shipment"><h2>Shipment updates</h2>
+<ol>{% for event in events %}<li><strong>{{ event.event_type.name }}</strong> <time datetime="{{ event.date_created|date:'c' }}">{{ event.date_created|date:'j M Y' }}</time>{% if event.notes %}<p>Shipment reference: {{ event.notes }}</p>{% endif %}</li>{% endfor %}</ol>
+</section>
+{% endif %}{% endwith %}
