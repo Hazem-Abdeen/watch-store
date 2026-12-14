@@ -14,6 +14,7 @@ from django.views.decorators.http import require_safe
 from oscar.core.loading import get_model
 
 from catalogue_import.legacy import public_detail_products
+from catalogue_import.visibility import assigned_storefront_categories
 
 
 PUBLIC_HOST = 'abdeenwatches.com'
@@ -43,6 +44,23 @@ def indexable_flatpage(page):
     return False
 
 
+def populated_category_urls():
+    Category = get_model('catalogue', 'Category')
+    # Treebeard stores each ancestor as a fixed-width prefix of the path.
+    paths = assigned_storefront_categories().values_list('path', flat=True)
+    populated = {
+        path[:end] for path in paths
+        for end in range(Category.steplen, len(path) + 1, Category.steplen)
+    }
+    # Parents come first, so Oscar can build nested URLs without fetching ancestors.
+    slugs = {}
+    for category in Category.objects.browsable().order_by('path'):
+        if category.path in populated:
+            parent_slug = slugs.get(category.path[:-Category.steplen])
+            slugs[category.path] = category.get_full_slug(parent_slug=parent_slug)
+            yield category._get_absolute_url(parent_slug=parent_slug)
+
+
 class StorefrontSitemap(Sitemap):
     protocol = 'https'
 
@@ -51,8 +69,7 @@ class StorefrontSitemap(Sitemap):
 
     def items(self):
         urls = [reverse('home'), reverse('catalogue:index')]
-        Category = get_model('catalogue', 'Category')
-        urls.extend(c.get_absolute_url() for c in Category.objects.browsable().order_by('path'))
+        urls.extend(populated_category_urls())
         Range = get_model('offer', 'Range')
         urls.extend(r.get_absolute_url() for r in Range.objects.filter(is_public=True).order_by('slug'))
         urls.extend(p.get_absolute_url() for p in public_detail_products().only('slug', 'pk').order_by('pk'))

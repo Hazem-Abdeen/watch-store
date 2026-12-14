@@ -150,6 +150,7 @@ def storefront_seo(context):
         return {'noindex': True, 'show_ard': True}
     url = PUBLIC_ORIGIN + path
     return {
+        'noindex': name == 'catalogue:category' and context.get('category_empty', False),
         'canonical': url + ('?' + urlencode(params) if params else ''),
         'product_json': schema,
         'enable_product_tool': settings.ABDEEN_WEBMCP_PRODUCT_DETAILS_ENABLED,

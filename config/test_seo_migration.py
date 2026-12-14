@@ -20,7 +20,7 @@ from oscar.core.loading import get_model
 from catalogue_import.catalogue import SOURCE
 from catalogue_import.legacy import product_indexes, resolve_products
 from catalogue_import.models import CatalogueSource, ExcelCatalogueEntry
-from config.seo import PUBLIC_HOST, PUBLIC_ORIGIN
+from config.seo import PUBLIC_HOST, PUBLIC_ORIGIN, populated_category_urls
 from config.shipping.methods import Delivery
 
 Category = get_model('catalogue', 'Category')
@@ -210,6 +210,7 @@ class SEOMigrationTests(TestCase):
         home = self.assert_one_canonical('/')
         self.assertEqual(home.title.strip(), 'Watches in Jordan with Free Delivery | Abdeen Watches')
         self.assertIn('free delivery across Jordan in 1–2 business days', home.meta['description'])
+        self.watch.categories.add(self.women, self.shock, self.lotus)
         descriptions = set()
         for category, query, collection in [
             (self.men, '', "Men's watches"), (self.women, '', "Women's watches"),
@@ -226,6 +227,7 @@ class SEOMigrationTests(TestCase):
         self.assertEqual(other.title.strip(), 'G-Shock | Abdeen Watches')
 
     def test_category_dashboard_overrides_take_precedence_independently(self):
+        self.watch.categories.add(self.casio)
         self.casio.meta_title = 'Selected Casio timepieces'
         self.casio.save()
         url = self.casio.get_absolute_url()
@@ -263,6 +265,60 @@ class SEOMigrationTests(TestCase):
             self.assertEqual(Head(self.client.get(shop + '?page=1')).canonicals, [PUBLIC_ORIGIN + shop])
             self.assertIn('noindex', Head(self.client.get(shop + '?sort_by=price-asc')).meta['robots'])
 
+    def test_empty_brand_and_descendants_follow_live_visibility(self):
+        brand = self.casio.get_parent().add_child(name='Tissot')
+        collection = brand.add_child(name='Classic')
+
+        def check(populated):
+            sitemap = self.client.get('/sitemap.xml')
+            for category in (brand, collection):
+                path = category.get_absolute_url()
+                response = self.client.get(path)
+                self.assertEqual(response.status_code, 200)
+                head = Head(response)
+                self.assertEqual(head.canonicals, [PUBLIC_ORIGIN + path])
+                self.assertEqual(PUBLIC_ORIGIN + path in sitemap.content.decode(), populated)
+                if populated:
+                    self.assertNotIn('noindex', head.meta.get('robots', ''))
+                    self.assertNotContains(response, 'This collection is currently empty.')
+                else:
+                    self.assertEqual(head.meta['robots'], 'noindex,follow')
+                    self.assertContains(response, 'This collection is currently empty.')
+                    self.assertContains(response, 'Browse all watches')
+
+        check(False)
+        self.watch.categories.add(collection)
+        check(True)
+        self.watch.images.update(original='products/watch-placeholder.jpg')
+        check(False)
+        self.watch.images.update(original='products/watch.jpg')
+        check(True)
+        Product.objects.filter(pk=self.watch.pk).update(is_public=False)
+        check(False)
+        Product.objects.filter(pk=self.watch.pk).update(is_public=True)
+        check(True)
+        self.watch.categories.remove(collection)
+        check(False)
+
+    def test_filtered_zero_results_do_not_make_a_brand_empty(self):
+        self.watch.categories.add(self.shock)
+        call_command('rebuild_index', interactive=False, verbosity=0, stdout=StringIO())
+        path = self.casio.get_absolute_url()
+        filtered = self.client.get(path + '?gender=women')
+        self.assertContains(filtered, 'No products found.')
+        self.assertNotIn('noindex', Head(filtered).meta.get('robots', ''))
+        self.assert_one_canonical(path)
+        self.assertContains(self.client.get('/sitemap.xml'), PUBLIC_ORIGIN + path)
+
+    def test_category_sitemap_queries_are_batched_and_ignore_private_branches(self):
+        hidden = self.lotus.add_child(name='Private', is_public=False)
+        self.watch.categories.add(self.shock, hidden)
+        with self.assertNumQueries(2):
+            urls = list(populated_category_urls())
+        self.assertCountEqual(urls, [c.get_absolute_url() for c in (
+            self.men, self.casio.get_parent(), self.casio, self.shock,
+        )])
+
     def test_sitemap_robots_and_private_or_shadowed_destinations(self):
         hidden = self.make_watch('Photo pending', 'pending')
         hidden.images.all().delete()
@@ -283,7 +339,7 @@ class SEOMigrationTests(TestCase):
         self.assertEqual(response.status_code, 200)
         locs = [item.text for item in ElementTree.fromstring(response.content).findall('.//{*}loc')]
         expected = ['/', reverse('catalogue:index'), self.watch.get_absolute_url(), public_range.get_absolute_url(),
-                    '/care/', '/care.v2/~watches/', *(c.get_absolute_url() for c in Category.objects.browsable())]
+                    '/care/', '/care.v2/~watches/', self.men.get_absolute_url()]
         self.assertCountEqual(locs, [PUBLIC_ORIGIN + path for path in expected])
         for path in expected:
             self.assert_one_canonical(path)

@@ -18,3 +18,14 @@ def storefront_images():
 
 def with_storefront_image(queryset):
     return queryset.filter(Exists(storefront_images().filter(product_id=OuterRef('pk'))))
+
+
+def storefront_listing_products():
+    return with_storefront_image(get_model('catalogue', 'Product').objects.browsable())
+
+
+def assigned_storefront_categories():
+    """Public categories with direct assignments, independent of search and filters."""
+    return get_model('catalogue', 'Category').objects.browsable().filter(
+        Exists(storefront_listing_products().filter(categories=OuterRef('pk'))),
+    )

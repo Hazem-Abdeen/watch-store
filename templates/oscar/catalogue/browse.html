@@ -87,8 +87,13 @@
                 {% else %}
                     <div class="abdeen-catalogue-empty">
                         {% include "oscar/partials/home/icon.html" with name="search" %}
+                        {% if category_empty %}
+                        <h2>{% trans 'This collection is currently empty.' %}</h2>
+                        <p>{% trans 'Check back for new arrivals or explore our other collections.' %}</p>
+                        {% else %}
                         <h2>{% trans 'No products found.' %}</h2>
                         <p>{% trans 'Explore another category or return to the full collection.' %}</p>
+                        {% endif %}
                         <a href="{% url 'catalogue:index' %}">{% trans 'Browse all watches' %} <span aria-hidden="true">→</span></a>
                     </div>
                 {% endif %}

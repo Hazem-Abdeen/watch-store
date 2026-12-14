@@ -6,7 +6,7 @@ from oscar.apps.catalogue.views import CatalogueView as OscarCatalogueView
 from oscar.apps.catalogue.views import ProductDetailView as OscarProductDetailView
 from oscar.apps.catalogue.views import ProductCategoryView as OscarProductCategoryView
 from oscar.apps.search.views.base import BaseSearchView
-from catalogue_import.visibility import with_storefront_image
+from catalogue_import.visibility import assigned_storefront_categories, with_storefront_image
 from catalogue_import.templatetags.storefront_tags import product_details
 from config.catalogue.gender import GENDER_CHOICES
 from homepage.brands import BRANDS_ROOT_SLUG
@@ -60,6 +60,9 @@ class ProductCategoryView(StrictListingPagination, OscarProductCategoryView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
+        context['category_empty'] = not assigned_storefront_categories().filter(
+            path__startswith=self.category.path,
+        ).exists()
         form = context['form']
         gender = form.cleaned_data.get('gender', '') if form.is_valid() else ''
         context['brand_gender'] = gender
