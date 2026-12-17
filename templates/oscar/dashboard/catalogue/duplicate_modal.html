@@ -1,0 +1,22 @@
+{% load i18n static %}
+<div class="modal fade" id="duplicate-product" tabindex="-1" role="dialog" aria-labelledby="duplicate-heading" aria-describedby="duplicate-description" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" role="document">
+        <form class="modal-content" method="post">
+            {% csrf_token %}
+            <input type="hidden" name="token">
+            <div class="modal-header">
+                <h5 class="modal-title" id="duplicate-heading">{% trans "Duplicate Product" %}</h5>
+            </div>
+            <div class="modal-body text-break" id="duplicate-description">
+                <p>{% trans "Create a private copy of" %} "<strong></strong>"?</p>
+                {% trans "You can edit the new product before publishing it. The original product will remain unchanged." %}
+                {% if editing %}<p class="mt-3 mb-0 text-muted">{% trans "Only saved details will be copied. Unsaved changes will be lost." %}</p>{% endif %}
+            </div>
+            <div class="modal-footer flex-wrap">
+                <button type="button" class="btn btn-secondary" data-dismiss="modal">{% trans "Cancel" %}</button>
+                <button type="submit" class="btn btn-primary">{% trans "Duplicate & Edit" %}</button>
+            </div>
+        </form>
+    </div>
+</div>
+<script src="{% static 'abdeen/js/duplicate-product.js' %}" defer></script>

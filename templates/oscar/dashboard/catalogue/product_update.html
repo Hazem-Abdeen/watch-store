@@ -54,3 +54,25 @@
                                         </tbody>
                                     </table>
                                 {% endblock stockrecords_content %}
+
+{% block dashboard_content %}
+    {% if object %}
+        {% include "oscar/dashboard/catalogue/duplicate_button.html" with product=object editing=True %}
+        {% include "oscar/dashboard/catalogue/duplicate_modal.html" with editing=True %}
+    {% endif %}
+    {{ block.super }}
+{% endblock %}
+
+{% block product_details_content %}
+    {% if pending_copy %}
+        <div class="alert alert-warning">
+            <strong>{% trans "Unpublished copy" %}</strong>
+            {% trans "Review the title, model reference, images and SEO. Replace the UPC and each partner SKU. Check stock and prices before selecting Public." %}
+            <label class="d-block mt-2 mb-0">
+                <input type="checkbox" name="availability_reviewed">
+                {% trans "I reviewed prices and availability for this copy." %}
+            </label>
+        </div>
+    {% endif %}
+    {{ block.super }}
+{% endblock %}

@@ -48,3 +48,8 @@
     {{ block.super }}
     <script src="{% static 'abdeen/js/dashboard-products.js' %}" defer></script>
 {% endblock %}
+
+{% block dashboard_content %}
+    {{ block.super }}
+    {% include "oscar/dashboard/catalogue/duplicate_modal.html" %}
+{% endblock %}

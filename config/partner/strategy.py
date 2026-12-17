@@ -1,5 +1,6 @@
 """Staff-controlled availability without fabricated inventory quantities."""
 from collections import Counter
+from functools import cached_property
 
 from django.conf import settings
 from django.utils.translation import gettext as _
@@ -43,7 +44,16 @@ def basket_quantity_error(lines):
 
 
 class Default(OscarDefault):
+    @cached_property
+    def _pending_copy_ids(self):
+        # Oscar shares a strategy across the request. Only a private product
+        # needs this lookup, even if a basket contains several unpublished lines.
+        from config.dashboard.catalogue.models import ProductCopy
+        return set(ProductCopy.objects.filter(pending=True).values_list('product_id', flat=True))
+
     def availability_policy(self, product, stockrecord):
+        if not product.is_public and product.pk in self._pending_copy_ids:
+            return Unavailable()
         if stockrecord and stockrecord.availability_only:
             return AvailableToOrder() if stockrecord.is_available else Unavailable()
         return super().availability_policy(product, stockrecord)

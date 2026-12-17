@@ -1,15 +1,20 @@
+import logging
 from typing import cast
 from urllib.parse import urlencode
+from uuid import UUID
 
 from django import forms
 from django.apps import apps
 from django.contrib import messages
+from django.core import signing
 from django.core.exceptions import PermissionDenied
+from django.db import transaction
 from django.db.models import Q
 from django.http import HttpResponseBadRequest, QueryDict
 from django.shortcuts import redirect
 from django.urls import reverse
 from django.utils.translation import gettext as _, gettext_lazy, ngettext
+from django.views.decorators.http import require_POST
 from oscar.apps.dashboard.catalogue import views as oscar_views
 from oscar.core.loading import get_model
 from oscar.views.decorators import check_permissions
@@ -18,7 +23,35 @@ from oscar.views.generic import IntermediateBulkAction, IntermediateBulkActionVi
 from config.search.signals import refresh_product_index
 from .apps import CatalogueDashboardConfig
 from .deletion import ProductDeletionBlocked, delete_product
+from .duplication import CopyError, duplicate_product, validate_publication
 from .forms import ProductSearchForm
+from .models import ProductCopy
+
+logger = logging.getLogger(__name__)
+
+
+@transaction.non_atomic_requests
+@require_POST
+def duplicate(request, pk):
+    try:
+        token = signing.TimestampSigner(salt=f'copy:{request.user.pk}:{pk}')
+        request_id = UUID(token.unsign(request.POST.get('token', ''), max_age=3600))
+    except (signing.BadSignature, ValueError):
+        messages.error(request, _('Please reload the product list and try again.'))
+        return redirect('dashboard:catalogue-product-list')
+    try:
+        product, created = duplicate_product(pk, request.user, request_id)
+    except PermissionDenied:
+        raise
+    except Exception as exc:
+        logger.exception('Failed to duplicate product %s for user %s', pk, request.user.pk)
+        messages.error(request, str(exc) if isinstance(exc, CopyError) else
+                       _('Could not duplicate this product. Reload and try again or contact support.'))
+        return redirect('dashboard:catalogue-product-list')
+    if created:
+        messages.success(request, _('Product duplicated successfully. Review the product details, '
+                                    'update the SKU and UPC, and publish when ready.'))
+    return redirect('dashboard:catalogue-product', pk=product.pk)
 
 
 class DeleteConfirmationForm(forms.Form):
@@ -137,8 +170,34 @@ class ProductDeleteView(oscar_views.ProductDeleteView):
 
 
 class ProductCreateUpdateView(oscar_views.ProductCreateUpdateView):
+    def get_object(self, queryset=None):
+        product = super().get_object(queryset)
+        self.pending_copy = bool(product and not product.is_public and
+                                 ProductCopy.objects.filter(product=product, pending=True).exists())
+        if self.creating and self.parent and ProductCopy.objects.filter(product=self.parent, pending=True).exists():
+            raise PermissionDenied
+        return product
+
+    def get_context_data(self, **kwargs):
+        return super().get_context_data(pending_copy=self.pending_copy, **kwargs)
+
+    def clean(self, form, formsets):
+        if not self.pending_copy:
+            return super().clean(form, formsets)
+        if not form.instance.is_standalone:
+            form.add_error(None, _('Save this copy as a standalone product.'))
+            return False
+        if form.cleaned_data.get('is_public') and form.is_valid() and formsets['stockrecord_formset'].is_valid():
+            return validate_publication(form, formsets['stockrecord_formset'],
+                                        self.request.POST.get('availability_reviewed') == 'on')
+        return True
+
     def forms_valid(self, form, formsets):
+        if self.pending_copy and 'slug' not in form.changed_data and 'title' in form.changed_data:
+            form.instance.slug = ''  # Oscar generates the canonical slug from the new title.
         response = super().forms_valid(form, formsets)
+        if self.pending_copy and self.object.is_public:
+            ProductCopy.objects.filter(product=self.object).update(pending=False)
         if 'is_public' in form.changed_data:
             refresh_product_index([self.object.pk])
         return response
@@ -146,6 +205,9 @@ class ProductCreateUpdateView(oscar_views.ProductCreateUpdateView):
 
 class ProductBulkActionConfirmView(oscar_views.ProductBulkActionConfirmView):
     def execute_action(self, request, form):
+        if self._action == 'make_products_public' and self.get_objects(form).filter(productcopy__pending=True).exists():
+            messages.error(request, _('Nothing published. Open each unpublished copy and review it individually.'))
+            return
         super().execute_action(request, form)
         if self._action in ('make_products_public', 'make_products_non_public'):
             refresh_product_index(self.get_objects(form).values_list('pk', flat=True))

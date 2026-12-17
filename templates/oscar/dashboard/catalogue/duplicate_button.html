@@ -1,0 +1,12 @@
+{% load product_copy i18n %}
+{% duplicate_token product request.user as token %}
+{% if token %}
+    <button type="button" class="{% if editing %}btn btn-secondary mb-3{% else %}dropdown-item{% endif %}"
+            data-toggle="modal" data-target="#duplicate-product" data-title="{{ product.title }}"
+            data-url="{% url 'dashboard:catalogue-product-duplicate' pk=product.pk %}" data-token="{{ token }}">
+        <i class="far fa-copy mr-1" aria-hidden="true"></i>
+        {% if editing %}{% trans "Duplicate Product" %}{% else %}{% trans "Duplicate" %}{% endif %}
+    </button>
+{% elif editing and not product.is_standalone %}
+    <p class="text-muted">{% trans "Only standalone products can be duplicated. Variants share their parent’s details." %}</p>
+{% endif %}

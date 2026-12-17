@@ -89,6 +89,16 @@ class ProductDetailView(OscarProductDetailView):
         # Applies before redirects, including customer-site staff previews.
         return with_storefront_image(super().get_queryset())
 
+    def redirect_if_necessary(self, current_path, product):
+        # Oscar resolves canonical URLs before checking visibility. Do not disclose
+        # a draft's slug, but retain Oscar's redirects for all other products.
+        redirect = super().redirect_if_necessary(current_path, product)
+        if redirect and not product.is_public and not self.request.user.is_staff:
+            receipt = getattr(product, 'productcopy', None)
+            if receipt and receipt.pending:
+                raise Http404
+        return redirect
+
     def get_context_data(self, **kwargs):
         self.object._prefetched_public_children = list(with_storefront_image(self.object.children.public()))
         return super().get_context_data(details=product_details(self.object), **kwargs)
