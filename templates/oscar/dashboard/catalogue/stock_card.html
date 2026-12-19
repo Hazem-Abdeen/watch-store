@@ -1,0 +1,43 @@
+<details class="stock-card" open>
+    <summary>Stock record <span data-number>{{ forloop.counter }}</span> <span data-sku>{{ row.partner_sku.value|default:"" }}</span></summary>
+    {% for field in row.hidden_fields %}{{ field }}{{ field.errors }}{% endfor %}
+    {{ row.non_field_errors }}
+    <section>
+        <h3>Product identification</h3>
+        <div class="stock-grid">
+            {% include "oscar/dashboard/catalogue/stock_field.html" with field=row.partner %}
+            {% include "oscar/dashboard/catalogue/stock_field.html" with field=row.partner_sku %}
+            {% include "oscar/dashboard/catalogue/stock_field.html" with field=row.price_currency %}
+        </div>
+    </section>
+    <section>
+        <h3>Pricing</h3>
+        <div class="stock-grid">
+            {% include "oscar/dashboard/catalogue/stock_field.html" with field=row.regular_price money=True %}
+            {% include "oscar/dashboard/catalogue/stock_field.html" with field=row.discount %}
+            {% include "oscar/dashboard/catalogue/stock_field.html" with field=row.price money=True %}
+        </div>
+        <div class="stock-presets" hidden>
+            {% for n in row.presets %}<button type="button" data-rate="{{ n }}" aria-pressed="false">{% if n %}{{ n }}%{% else %}No discount{% endif %}</button>{% endfor %}
+        </div>
+        <noscript>Enter a percentage to calculate on save. Leave it blank for manual pricing. Enter 0 to remove a discount.</noscript>
+        <div class="stock-preview" hidden aria-live="polite">
+            <div><s></s> <strong></strong> <b></b></div>
+            <div>Customer saves <strong></strong> · Effective discount <strong></strong></div>
+        </div>
+    </section>
+    <section>
+        <h3>Availability</h3>
+        {% if row.instance.availability_only %}
+            <label>{{ row.is_available }} Available to order</label> · No quantity tracked
+            {{ row.is_available.errors }}
+        {% elif row.num_in_stock %}
+            <div class="stock-grid">
+                {% include "oscar/dashboard/catalogue/stock_field.html" with field=row.num_in_stock %}
+                {% include "oscar/dashboard/catalogue/stock_field.html" with field=row.low_stock_threshold %}
+                <div>Allocated<br>{{ row.instance.num_allocated|default_if_none:"0" }}</div>
+            </div>
+        {% else %}Inventory tracking is off for this product class.{% endif %}
+        {% if row.DELETE %}<label class="stock-remove">{{ row.DELETE }} Remove this record on save</label>{{ row.DELETE.errors }}{% endif %}
+    </section>
+</details>

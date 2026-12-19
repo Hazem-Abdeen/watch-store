@@ -1,3 +1,4 @@
+from decimal import Decimal, ROUND_FLOOR
 from typing import cast
 
 from django import forms
@@ -30,8 +31,23 @@ class ProductSearchForm(OscarProductSearchForm):
 
 
 class StockRecordForm(OscarStockRecordForm):
+    discount = forms.DecimalField(required=False, min_value=Decimal(0), max_digits=7,
+                                  decimal_places=4, label='Discount (%)')
+    presets = (0, 10, 15, 20, 25, 30, 35, 40, 50)
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        self.requires_price = self.fields['price'].required
+        self.fields['price'].required = False  # Can be calculated from the original.
+        self.fields['price'].label = 'Selling price'
+        self.fields['regular_price'].label = 'Original price'
+        self.fields['price_currency'].label = 'Currency'
+        self.initial['regular_price'] = max(
+            (p for p in (self.instance.price, self.instance.regular_price) if p is not None),
+            default=None,
+        )
+        for name in ('regular_price', 'price', 'discount'):
+            self.fields[name].widget = forms.TextInput(attrs={'inputmode': 'decimal'})
         if self.instance.availability_only:
             for name in ['num_in_stock', 'low_stock_threshold']:
                 if name in self.fields:
@@ -41,14 +57,56 @@ class StockRecordForm(OscarStockRecordForm):
         else:
             self.fields.pop('is_available', None)
 
+    def clean(self):
+        data = super().clean()
+        original, selling = data.get('regular_price'), data.get('price')
+        discount = data.get('discount')
+        if self.errors.keys() & {'regular_price', 'price', 'discount'}:
+            return data
+
+        # Preserve inactive legacy references and precision on unrelated edits.
+        if (self.instance.pk and discount is None and selling == self.instance.price
+                and original == self.initial['regular_price']):
+            data['regular_price'] = self.instance.regular_price
+            return data
+
+        if discount is not None:
+            if discount >= 100:
+                self.add_error('discount', 'Enter a discount below 100%.')
+                return data
+            if not original:
+                self.add_error('regular_price', 'Enter a positive original price.')
+                return data
+            selling = discounted_price(original, discount)
+        elif selling is None:
+            selling = original
+
+        if selling is None:
+            if self.requires_price:
+                self.add_error('price', 'Enter an original or selling price.')
+        elif selling <= 0:
+            self.add_error('price', 'Selling price must be positive. Reduce the discount or enter a manual price.')
+        elif self.prefix or not self.instance.pk or 'discount' in self.data:
+            # Unprefixed legacy edits can still post the raw reference field.
+            if original is not None and selling > original:
+                self.add_error('price', 'Selling price cannot exceed the original price.')
+            elif selling == original:
+                data['regular_price'] = None
+        if 'price' not in self.errors:
+            data['price'] = selling
+        return data
+
     class Meta(OscarStockRecordForm.Meta):
         fields = list(OscarStockRecordForm.Meta.fields)
         fields.insert(fields.index('price') + 1, 'regular_price')
         fields.append('is_available')
-        help_texts = {
-            'regular_price': 'Optional original price, in the same currency and tax basis as Price. '
-                             'Shown crossed out only when higher than Price.',
-        }
+
+
+def discounted_price(original, percentage):
+    """Only automatic discounts are floored to whole dinars."""
+    if not percentage:
+        return original
+    return (original * (100 - percentage) / 100).quantize(Decimal('1'), rounding=ROUND_FLOOR)
 
 
 class ProductUploadField(forms.ImageField):

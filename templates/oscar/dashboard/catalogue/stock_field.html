@@ -1,0 +1,6 @@
+<div class="stock-field">
+    <label for="{{ field.id_for_label }}">{{ field.label }}{% if money %} (<span data-unit>{{ row.price_currency.value }}</span>){% endif %}</label>
+    {{ field }}
+    {{ field.errors }}
+    <small role="alert"></small>
+</div>

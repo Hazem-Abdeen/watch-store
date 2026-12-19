@@ -70,7 +70,7 @@ class SalePricingTests(ImageFixtureMedia, TestCase):
                 for html in [card, detail.content.decode()]:
                     self.assertIn('95 JOD', html)
                     self.assertEqual('<s class="abdeen-price-regular">' in html, on_sale)
-                    self.assertEqual('21% OFF' in html, on_sale)
+                    self.assertEqual('20% OFF' in html, on_sale)
                     if on_sale:
                         self.assertIn('120 JOD</s>', html)
                         self.assertIn('Current price', html)
@@ -78,7 +78,7 @@ class SalePricingTests(ImageFixtureMedia, TestCase):
     def test_percentage_rounding_and_reference_is_not_saved(self):
         request = self.request()
         self.set_regular('120')
-        for current, expected in [('95', 21), ('95.40', 21), ('95.41', 20), ('0', 100)]:
+        for current, expected in [('96.01', 19), ('96', 20), ('95', 20), ('95.40', 20), ('95.41', 20), ('0', 100)]:
             self.stock.price = Decimal(current)
             self.stock.save()
             purchase = request.strategy.fetch_for_product(self.product)
@@ -132,7 +132,7 @@ class SalePricingTests(ImageFixtureMedia, TestCase):
             self.assertEqual((result['regular'], result['current']), (Decimal(old), Decimal(current)))
             self.assertEqual(result['currency'], 'JOD')
             self.assertEqual(result['is_tax_known'], known)
-            self.assertEqual(result['percentage'], 21)
+            self.assertEqual(result['percentage'], 20)
 
     def test_dashboard_form_and_edit_page(self):
         Form = get_class('dashboard.catalogue.forms', 'StockRecordForm')
@@ -148,7 +148,8 @@ class SalePricingTests(ImageFixtureMedia, TestCase):
         self.client.force_login(self.staff)
         response = self.client.get(reverse('dashboard:catalogue-product', kwargs={'pk': self.product.pk}))
         self.assertContains(response, 'name="stockrecords-0-regular_price"')
-        self.assertContains(response, 'Regular price')
+        self.assertContains(response, 'Original price')
+        self.assertNotContains(response, '-rounding')
         # Submit the real product view and all its inline formsets, not just
         # the model form, to verify Oscar's dynamic form loading end to end.
         data = {}

@@ -1,6 +1,6 @@
 """Reference prices for display/import only. Oscar owns payable prices."""
 from copy import copy
-from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
+from decimal import Decimal, InvalidOperation, ROUND_FLOOR
 
 from django.core.exceptions import ValidationError
 from django.core.validators import DecimalValidator
@@ -44,6 +44,6 @@ def sale_presentation(request, product, purchase):
     if old <= current or current < 0:
         return None
     percentage = ((old - current) * Decimal('100') / old).quantize(
-        Decimal('1'), rounding=ROUND_HALF_UP)
+        Decimal('1'), rounding=ROUND_FLOOR)
     return {'regular': old, 'current': current, 'percentage': percentage,
             'currency': current_price.currency, 'is_tax_known': current_price.is_tax_known}
